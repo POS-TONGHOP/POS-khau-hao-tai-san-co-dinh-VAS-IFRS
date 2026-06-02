@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Tính Khấu Hao Tự Động Song Chuẩn (VAS - IFRS) PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel import/export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- html2canvas + jsPDF for PDF export (full Vietnamese font support) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: { 50: '#eefcf4', 100: '#d7f7e4', 500: '#10b981', 600: '#059669', 700: '#047857', 900: '#064e3b' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ══════════════════════════════════════════
+           CSS VARIABLES — DARK THEME (default)
+        ══════════════════════════════════════════ */
+        :root {
+            --bg-primary:    #020617;
+            --bg-secondary:  #0f172a;
+            --bg-panel:      rgba(15,23,42,0.65);
+            --bg-input:      #0f172a;
+            --border-subtle: rgba(255,255,255,0.08);
+            --border-brand:  rgba(16,185,129,0.2);
+            --text-primary:  #f1f5f9;
+            --text-secondary:#94a3b8;
+            --text-muted:    #475569;
+            --glass-shine:   rgba(255,255,255,0.06);
+            --glass-shine2:  rgba(255,255,255,0.03);
+            --card-overlay:  rgba(16,185,129,0.04);
+            --scroll-track:  rgba(15,23,42,0.6);
+            --scroll-thumb:  rgba(51,65,85,0.8);
+            --logo-strip-bg: linear-gradient(90deg, rgba(16,185,129,0.06), rgba(99,102,241,0.04), transparent);
+        }
+
+        /* ══════════════════════════════════════════
+           CSS VARIABLES — LIGHT THEME
+        ══════════════════════════════════════════ */
+        html.theme-light {
+            --bg-primary:    #f0f4f8;
+            --bg-secondary:  #ffffff;
+            --bg-panel:      rgba(255,255,255,0.85);
+            --bg-input:      #f8fafc;
+            --border-subtle: rgba(0,0,0,0.08);
+            --border-brand:  rgba(5,150,105,0.25);
+            --text-primary:  #0f172a;
+            --text-secondary:#374151;
+            --text-muted:    #6b7280;
+            --glass-shine:   rgba(255,255,255,0.9);
+            --glass-shine2:  rgba(255,255,255,0.6);
+            --card-overlay:  rgba(16,185,129,0.06);
+            --scroll-track:  #e2e8f0;
+            --scroll-thumb:  #94a3b8;
+            --logo-strip-bg: linear-gradient(90deg, rgba(16,185,129,0.08), rgba(99,102,241,0.05), transparent);
+        }
+
+        /* ── Body background ── */
+        body {
+            background: var(--bg-primary) !important;
+            color: var(--text-primary) !important;
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+        html.theme-light body {
+            background: linear-gradient(135deg, #e8f5f0 0%, #f0f4f8 40%, #eef2f7 100%) !important;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--scroll-track); }
+        ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius:4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(16,185,129,0.8); }
+
+        /* ══════════════════════════════════════════
+           GLASS PANEL — dark + light
+        ══════════════════════════════════════════ */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-subtle);
+            transition: box-shadow 0.35s ease, border-color 0.35s ease, transform 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        /* Top-edge glass shine line */
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
+            pointer-events: none;
+            z-index: 1;
+        }
+        /* Inner radial light overlay */
+        .glass-panel::after {
+            content: '';
+            position: absolute;
+            top: -30%; left: -10%;
+            width: 60%; height: 60%;
+            background: radial-gradient(ellipse, var(--glass-shine2) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            transition: opacity 0.4s ease;
+            opacity: 0.5;
+        }
+        .glass-panel:hover {
+            border-color: var(--border-brand);
+            box-shadow:
+                0 0 0 1px rgba(16,185,129,0.08),
+                0 4px 32px rgba(16,185,129,0.08),
+                inset 0 1px 0 var(--glass-shine);
+        }
+        .glass-panel:hover::after { opacity: 1; }
+
+        /* Light theme overrides for glass */
+        html.theme-light .glass-panel {
+            background: rgba(255,255,255,0.82);
+            border-color: rgba(0,0,0,0.07);
+            box-shadow: 0 2px 16px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+        }
+        html.theme-light .glass-panel:hover {
+            background: rgba(255,255,255,0.95);
+            border-color: rgba(5,150,105,0.2);
+            box-shadow: 0 8px 32px rgba(16,185,129,0.1), 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* ══════════════════════════════════════════
+           NEON BREATHING ANIMATIONS
+        ══════════════════════════════════════════ */
+        @keyframes neon-breathe-green {
+            0%, 100% { box-shadow: 0 0 6px rgba(16,185,129,0.3), 0 0 18px rgba(16,185,129,0.15), 0 0 40px rgba(16,185,129,0.06); }
+            50%       { box-shadow: 0 0 12px rgba(16,185,129,0.6), 0 0 32px rgba(16,185,129,0.3), 0 0 64px rgba(16,185,129,0.12); }
+        }
+        @keyframes neon-breathe-indigo {
+            0%, 100% { box-shadow: 0 0 6px rgba(99,102,241,0.3), 0 0 18px rgba(99,102,241,0.15), 0 0 40px rgba(99,102,241,0.06); }
+            50%       { box-shadow: 0 0 12px rgba(99,102,241,0.6), 0 0 32px rgba(99,102,241,0.3), 0 0 64px rgba(99,102,241,0.12); }
+        }
+        @keyframes neon-breathe-cyan {
+            0%, 100% { box-shadow: 0 0 6px rgba(34,211,238,0.3), 0 0 18px rgba(34,211,238,0.15), 0 0 40px rgba(34,211,238,0.06); }
+            50%       { box-shadow: 0 0 14px rgba(34,211,238,0.65), 0 0 36px rgba(34,211,238,0.32), 0 0 70px rgba(34,211,238,0.14); }
+        }
+        @keyframes neon-breathe-amber {
+            0%, 100% { box-shadow: 0 0 6px rgba(245,158,11,0.3), 0 0 18px rgba(245,158,11,0.12); }
+            50%       { box-shadow: 0 0 14px rgba(245,158,11,0.6), 0 0 32px rgba(245,158,11,0.25); }
+        }
+
+        /* ── Tab glass hover effect ── */
+        .tab-glass {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        .tab-glass::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            border-radius: inherit;
+            z-index: 1;
+        }
+        .tab-glass:hover::before { opacity: 1; }
+        .tab-glass:hover { transform: translateY(-1px); backdrop-filter: blur(20px); }
+
+        /* Active tab neon states */
+        .tab-active-vas  { animation: neon-breathe-green  2.8s ease-in-out infinite; }
+        .tab-active-ifrs { animation: neon-breathe-indigo 2.8s ease-in-out infinite; }
+        .tab-active-rec  { animation: neon-breathe-cyan   2.4s ease-in-out infinite; }
+
+        /* Light theme tabs */
+        html.theme-light .tab-glass:hover::before {
+            background: linear-gradient(135deg, rgba(16,185,129,0.08) 0%, transparent 60%);
+        }
+
+        /* ── Button hover glass shine ── */
+        .btn-glass {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.25s ease;
+        }
+        .btn-glass::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -75%;
+            width: 50%; height: 200%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.4s ease;
+            pointer-events: none;
+        }
+        .btn-glass:hover::after { left: 125%; }
+        .btn-glass:hover { transform: translateY(-1px); }
+
+        /* ── Logo strip ── */
+        .logo-strip {
+            background: var(--logo-strip-bg);
+            border-right: 1px solid var(--border-subtle);
+            transition: background 0.4s ease;
+        }
+
+        /* ══════════════════════════════════════════
+           METRIC CARDS — enhanced glass overlay
+        ══════════════════════════════════════════ */
+        .metric-card {
+            transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+            position: relative;
+        }
+        .metric-card .card-glow {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 75% 15%, rgba(16,185,129,0.08) 0%, transparent 65%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            pointer-events: none;
+            border-radius: inherit;
+            z-index: 0;
+        }
+        .metric-card:hover .card-glow { opacity: 1; }
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 32px rgba(16,185,129,0.12), 0 0 0 1px rgba(16,185,129,0.12);
+        }
+        html.theme-light .metric-card:hover {
+            box-shadow: 0 12px 40px rgba(16,185,129,0.15), 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        /* ── Block card glass overlay (search, asset list, analytics, reconcile) ── */
+        .glass-block {
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-block::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(105deg,
+                transparent 20%,
+                rgba(255,255,255,0.025) 50%,
+                transparent 80%);
+            transition: left 0.8s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .glass-block:hover::before { left: 150%; }
+        /* Corner light accent */
+        .glass-block::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 180px; height: 80px;
+            background: radial-gradient(ellipse at 0% 0%, rgba(16,185,129,0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            border-radius: inherit;
+        }
+        html.theme-light .glass-block::after {
+            background: radial-gradient(ellipse at 0% 0%, rgba(16,185,129,0.05) 0%, transparent 70%);
+        }
+
+        /* ── Analytics panel section dividers with light accent ── */
+        .analytics-section {
+            position: relative;
+            padding-top: 1rem;
+        }
+        .analytics-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(16,185,129,0.3), rgba(16,185,129,0.06), transparent);
+        }
+
+        /* ── Glow emerald button ── */
+        .glow-emerald {
+            box-shadow: 0 0 12px rgba(16,185,129,0.2);
+            animation: neon-breathe-green 3s ease-in-out infinite;
+        }
+        .glow-emerald:hover {
+            box-shadow: 0 0 24px rgba(16,185,129,0.5), 0 0 48px rgba(16,185,129,0.2);
+            transform: translateY(-1px) scale(1.01);
+        }
+
+        /* ── Neon dot pulse ── */
+        @keyframes neon-dot-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.6); opacity:1; }
+            50%       { box-shadow: 0 0 0 5px rgba(16,185,129,0); opacity:0.7; }
+        }
+        @keyframes neon-dot-cyan {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34,211,238,0.7); opacity:1; }
+            50%       { box-shadow: 0 0 0 5px rgba(34,211,238,0); opacity:0.6; }
+        }
+        .dot-vas  { animation: neon-dot-green 2s ease-in-out infinite; }
+        .dot-rec  { animation: neon-dot-cyan  1.8s ease-in-out infinite; }
+
+        /* ── Drop zone ── */
+        .drop-zone { border: 2px dashed rgba(16,185,129,0.3); transition: all 0.3s; }
+        .drop-zone.dragover { border-color: rgba(16,185,129,0.8); background: rgba(16,185,129,0.05); animation: neon-breathe-green 1s ease-in-out infinite; }
+
+        /* ── Shimmer ── */
+        .shimmer { background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent); background-size: 200% 100%; animation: shimmer 2s infinite; }
+        @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+
+        .progress-bar { transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+        /* ══════════════════════════════════════════
+           LIGHT THEME — comprehensive overrides
+        ══════════════════════════════════════════ */
+
+        /* Header */
+        html.theme-light header {
+            background: rgba(255,255,255,0.96) !important;
+            border-bottom: 1px solid rgba(16,185,129,0.15) !important;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.07) !important;
+        }
+        html.theme-light .logo-strip {
+            background: linear-gradient(135deg, #f0fdf4, #f8faff) !important;
+            border-right: 1px solid rgba(16,185,129,0.15) !important;
+        }
+
+        /* Typography — all text to dark */
+        html.theme-light,
+        html.theme-light body { color: #1e293b !important; }
+        html.theme-light h1,
+        html.theme-light h2,
+        html.theme-light h3,
+        html.theme-light h4 { color: #0f172a !important; }
+        html.theme-light p,
+        html.theme-light span,
+        html.theme-light label,
+        html.theme-light div { color: inherit; }
+        html.theme-light .text-white   { color: #0f172a !important; }
+        html.theme-light .text-slate-100 { color: #1e293b !important; }
+        html.theme-light .text-slate-200 { color: #334155 !important; }
+        html.theme-light .text-slate-300 { color: #475569 !important; }
+        html.theme-light .text-slate-400 { color: #64748b !important; }
+        html.theme-light .text-slate-500 { color: #94a3b8 !important; }
+        html.theme-light .text-slate-600 { color: #94a3b8 !important; }
+
+        /* Brand & accent colors — keep */
+        html.theme-light .text-emerald-400,
+        html.theme-light .text-brand-500 { color: #059669 !important; }
+        html.theme-light .text-cyan-400   { color: #0891b2 !important; }
+        html.theme-light .text-indigo-400 { color: #4f46e5 !important; }
+        html.theme-light .text-amber-400,
+        html.theme-light .text-amber-500  { color: #d97706 !important; }
+        html.theme-light .text-rose-400   { color: #e11d48 !important; }
+
+        /* Glass panels — white card style */
+        html.theme-light .glass-panel {
+            background: rgba(255,255,255,0.88) !important;
+            border: 1px solid rgba(0,0,0,0.07) !important;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.04) !important;
+        }
+        html.theme-light .glass-panel:hover {
+            background: rgba(255,255,255,0.98) !important;
+            border-color: rgba(16,185,129,0.2) !important;
+            box-shadow: 0 8px 32px rgba(16,185,129,0.1), 0 2px 8px rgba(0,0,0,0.06) !important;
+        }
+        html.theme-light .glass-panel::before {
+            background: linear-gradient(90deg, transparent, rgba(16,185,129,0.06), transparent) !important;
+        }
+        html.theme-light .glass-panel::after {
+            background: radial-gradient(ellipse, rgba(16,185,129,0.04) 0%, transparent 70%) !important;
+        }
+
+        /* Dark backgrounds → light */
+        html.theme-light .bg-slate-950,
+        html.theme-light .bg-slate-950\/60,
+        html.theme-light .bg-slate-950\/40,
+        html.theme-light .bg-slate-950\/80 { background: #f8fafc !important; }
+        html.theme-light .bg-slate-900,
+        html.theme-light .bg-slate-900\/30,
+        html.theme-light .bg-slate-900\/40,
+        html.theme-light .bg-slate-900\/50,
+        html.theme-light .bg-slate-900\/60 { background: #f1f5f9 !important; }
+
+        /* Borders */
+        html.theme-light .border-slate-800,
+        html.theme-light .border-slate-800\/80,
+        html.theme-light .border-slate-800\/50 { border-color: #e2e8f0 !important; }
+        html.theme-light .border-slate-700 { border-color: #cbd5e1 !important; }
+        html.theme-light .divide-slate-800\/50 > * + * { border-color: #e2e8f0 !important; }
+
+        /* Inputs & selects */
+        html.theme-light input,
+        html.theme-light select,
+        html.theme-light textarea {
+            background: #ffffff !important;
+            border-color: #d1d5db !important;
+            color: #0f172a !important;
+        }
+        html.theme-light input::placeholder { color: #9ca3af !important; }
+        html.theme-light input:focus,
+        html.theme-light select:focus { border-color: #059669 !important; }
+
+        /* Table */
+        html.theme-light table thead tr { background: #f1f5f9 !important; }
+        html.theme-light table thead th { color: #374151 !important; }
+        html.theme-light table tbody tr { background: #ffffff !important; }
+        html.theme-light table tbody tr:nth-child(even) { background: #f8fafc !important; }
+        html.theme-light table tbody tr:hover { background: #ecfdf5 !important; }
+        html.theme-light table tbody td { color: #374151 !important; }
+        html.theme-light .font-mono { color: #1e293b !important; }
+
+        /* Sub-panels inside glass (component, impairment, sandbox) */
+        html.theme-light .bg-slate-900\/40.rounded-xl,
+        html.theme-light [class*="bg-slate-900"] { background: #f8fafc !important; }
+        html.theme-light .bg-slate-950\/50 { background: #ffffff !important; border-color: #e2e8f0 !important; }
+        html.theme-light .bg-slate-950\/60 { background: #f8fafc !important; }
+        html.theme-light .bg-rose-950\/10 { background: rgba(254,226,226,0.4) !important; }
+        html.theme-light .border-rose-500\/20 { border-color: rgba(239,68,68,0.25) !important; }
+        html.theme-light .bg-cyan-950\/10 { background: rgba(236,254,255,0.6) !important; }
+        html.theme-light .border-cyan-500\/20 { border-color: rgba(8,145,178,0.2) !important; }
+
+        /* Metric stat numbers */
+        html.theme-light #stat-total-count    { color: #0f172a !important; }
+        html.theme-light #stat-total-cost     { color: #059669 !important; }
+        html.theme-light #stat-accumulated-dep{ color: #374151 !important; }
+        html.theme-light #stat-book-value     { color: #0891b2 !important; }
+
+        /* Buttons */
+        html.theme-light .bg-slate-900.border-slate-700,
+        html.theme-light .bg-slate-900.border-slate-800 {
+            background: #ffffff !important;
+            border-color: #d1d5db !important;
+            color: #374151 !important;
+        }
+        html.theme-light .bg-slate-800 { background: #e2e8f0 !important; }
+
+        /* Tab strip */
+        html.theme-light .flex.bg-slate-900\/50 {
+            background: rgba(241,245,249,0.9) !important;
+            border-color: #d1d5db !important;
+        }
+        html.theme-light .tab-glass { color: #6b7280 !important; }
+        html.theme-light .tab-glass:hover { color: #0f172a !important; background: rgba(255,255,255,0.7) !important; }
+        html.theme-light .tab-active-vas  { color: #059669 !important; background: rgba(240,253,244,0.95) !important; border: 1px solid rgba(16,185,129,0.25) !important; }
+        html.theme-light .tab-active-ifrs { color: #4f46e5 !important; background: rgba(238,242,255,0.95) !important; border: 1px solid rgba(99,102,241,0.25) !important; }
+        html.theme-light .tab-active-rec  { color: #0891b2 !important; background: rgba(236,254,255,0.95) !important; border: 1px solid rgba(34,211,238,0.25) !important; }
+
+        /* Badges & pills */
+        html.theme-light .bg-slate-800.rounded-full,
+        html.theme-light .bg-slate-800.rounded { background: #e2e8f0 !important; color: #374151 !important; }
+        html.theme-light .bg-emerald-500\/10 { background: rgba(16,185,129,0.1) !important; }
+        html.theme-light .bg-indigo-500\/10  { background: rgba(99,102,241,0.1) !important; }
+        html.theme-light .bg-brand-500\/10   { background: rgba(16,185,129,0.08) !important; }
+
+        /* Asset table rows */
+        html.theme-light #asset-table-body tr.bg-brand-500\/5 { background: rgba(16,185,129,0.06) !important; }
+        html.theme-light .text-slate-100.font-semibold { color: #0f172a !important; }
+
+        /* Charts canvas area */
+        html.theme-light .bg-slate-950\/60 { background: #ffffff !important; border-color: #e2e8f0 !important; }
+
+        /* Empty state */
+        html.theme-light #empty-state { background: transparent !important; }
+        html.theme-light .bg-slate-900.text-slate-600.rounded-full { background: #e2e8f0 !important; }
+        html.theme-light .text-slate-300 { color: #374151 !important; }
+
+        /* Alert */
+        html.theme-light #alert-zone > div {
+            background: rgba(255,251,235,0.9) !important;
+            border-color: rgba(245,158,11,0.25) !important;
+        }
+
+        /* Modals */
+        html.theme-light .glass-panel.rounded-3xl {
+            background: rgba(255,255,255,0.97) !important;
+            border-color: rgba(0,0,0,0.08) !important;
+        }
+        html.theme-light .bg-slate-900\/30 { background: rgba(248,250,252,0.8) !important; }
+        html.theme-light .bg-slate-900\/80 { background: rgba(255,255,255,0.95) !important; }
+        html.theme-light .bg-slate-900\/50 { background: rgba(248,250,252,0.9) !important; }
+
+        /* Footer */
+        html.theme-light footer {
+            background: rgba(255,255,255,0.9) !important;
+            border-top-color: rgba(0,0,0,0.06) !important;
+        }
+        html.theme-light .text-slate-600 { color: #64748b !important; }
+        html.theme-light .text-slate-700 { color: #475569 !important; }
+
+        /* Progress bar track */
+        html.theme-light .bg-slate-800.rounded-full { background: #e2e8f0 !important; }
+
+        /* Search bar panel */
+        html.theme-light #search-filter-panel { background: rgba(255,255,255,0.9) !important; }
+
+        /* Drop zone */
+        html.theme-light .drop-zone { border-color: rgba(16,185,129,0.3) !important; background: rgba(240,253,244,0.5) !important; }
+
+        /* Theme toggle button */
+        #theme-toggle {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #theme-toggle:hover { transform: rotate(20deg) scale(1.1); }
+        html.theme-light #theme-toggle {
+            background: #f1f5f9 !important;
+            border-color: #d1d5db !important;
+            color: #374151 !important;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; }
+            .glass-panel { background: white !important; border: 1px solid #ccc !important; color: black !important; backdrop-filter: none !important; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-black text-slate-100 flex flex-col selection:bg-brand-500 selection:text-black">
+
+<!-- TOP NAVIGATION BAR -->
+<header class="border-b border-slate-800 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 no-print" style="box-shadow:0 1px 0 rgba(16,185,129,0.08);">
+    <!-- Logo strip — tách hẳn sang trái, full chiều cao header -->
+    <div class="flex items-stretch">
+        <div class="logo-strip flex-shrink-0 flex items-center justify-center px-4 py-2" style="min-width:140px; border-right:1px solid rgba(255,255,255,0.07);">
+            <img
+                src="https://lms.ptscpos.com.vn/pluginfile.php/1/core_admin/logocompact/300x300/1780372098/PTSC%20POS%20logo%20c%C3%B3%20n%E1%BB%81n.jpg"
+                alt="PTSC POS"
+                id="header-logo"
+                style="height:44px; width:auto; object-fit:contain; border-radius:0; display:block;"
+                onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='flex';"
+            >
+            <div id="logo-fallback" class="hidden p-2 bg-brand-500/10 text-brand-500 border border-brand-500/20" style="border-radius:4px;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Main nav content -->
+        <div class="flex-1 px-4 sm:px-6 h-auto py-3 md:py-0 md:h-16 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div>
+                <h1 class="text-lg font-bold tracking-tight text-white leading-tight">
+                    HỆ THỐNG TÍNH KHẤU HAO SONG CHUẨN VAS &amp; IFRS
+                </h1>
+                <p class="text-xs text-slate-400">PTSC Offshore Services · Import Excel · Xuất PDF/Excel · Đối chiếu tự động</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- EXCEL IMPORT -->
+            <button onclick="document.getElementById('excelImportFile').click()" class="btn-glass px-3.5 py-1.5 text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 hover:bg-emerald-500/20 transition-all flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+                <span>Import Excel</span>
+            </button>
+            <input type="file" id="excelImportFile" class="hidden" accept=".xlsx,.xls,.csv" onchange="importFromExcel(event)">
+
+            <!-- EXCEL TEMPLATE DOWNLOAD -->
+            <button onclick="downloadExcelTemplate()" class="btn-glass px-3.5 py-1.5 text-xs font-semibold bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                <span>Mẫu Excel</span>
+            </button>
+
+            <!-- EXPORT EXCEL -->
+            <button onclick="exportToExcel()" class="btn-glass px-3.5 py-1.5 text-xs font-semibold bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Xuất Excel</span>
+            </button>
+
+            <!-- EXPORT PDF -->
+            <button onclick="exportToPDF()" class="btn-glass px-3.5 py-1.5 text-xs font-semibold bg-slate-900 border border-slate-700 rounded-lg text-slate-300 hover:text-white transition-all flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <span>Xuất PDF</span>
+            </button>
+
+            <!-- THEME TOGGLE -->
+            <button id="theme-toggle" onclick="toggleTheme()" title="Chuyển giao diện Sáng / Tối" class="p-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+
+            <!-- HELP -->
+            <button onclick="toggleHelpModal(true)" class="btn-glass px-3.5 py-1.5 text-xs font-semibold bg-brand-500/10 border border-brand-500/30 rounded-lg text-brand-400 hover:bg-brand-500/20 transition-all flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Hướng dẫn</span>
+            </button>
+
+            <!-- JSON BACKUP -->
+            <button onclick="exportData()" title="Sao lưu JSON" class="p-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            </button>
+            <button onclick="triggerImport()" title="Khôi phục JSON" class="p-1.5 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-400 hover:text-white transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            </button>
+            <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
+        </div>
+        </div><!-- end flex-1 nav -->
+    </div><!-- end flex outer -->
+</header>
+
+<!-- TOAST -->
+<div id="toast-container" class="fixed top-20 right-6 z-50 flex flex-col gap-3 pointer-events-none max-w-sm w-full"></div>
+
+<!-- EXCEL IMPORT MODAL -->
+<div id="excel-import-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen px-4">
+        <div class="fixed inset-0 bg-black/80 backdrop-blur-sm" onclick="closeExcelModal()"></div>
+        <div class="relative glass-panel rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden z-10">
+            <div class="px-6 py-4 border-b border-slate-800 bg-slate-900/30 flex justify-between items-center">
+                <h3 class="font-bold text-sm text-white uppercase flex items-center gap-2">
+                    <span class="p-1.5 bg-emerald-500/10 text-emerald-500 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    </span>
+                    Preview Dữ Liệu Import từ Excel
+                </h3>
+                <button onclick="closeExcelModal()" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-6">
+                <div id="excel-preview-info" class="mb-4 text-xs text-slate-400"></div>
+                <div class="overflow-x-auto rounded-xl border border-slate-800 max-h-80">
+                    <table class="w-full text-xs">
+                        <thead id="excel-preview-head" class="bg-slate-900/60 text-slate-400 border-b border-slate-800"></thead>
+                        <tbody id="excel-preview-body" class="divide-y divide-slate-800/40 font-mono"></tbody>
+                    </table>
+                </div>
+
+                <!-- Column Mapping -->
+                <div id="column-mapping" class="mt-5 grid grid-cols-2 gap-3"></div>
+
+                <div class="mt-5 flex gap-3 justify-end">
+                    <button onclick="closeExcelModal()" class="px-4 py-2 bg-slate-800 text-slate-300 text-xs font-bold rounded-xl hover:bg-slate-700 transition-all">Hủy</button>
+                    <button onclick="confirmExcelImport()" class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-slate-950 text-xs font-bold rounded-xl transition-all">
+                        Xác Nhận Import <span id="import-count" class="ml-1 bg-slate-950/20 px-1.5 rounded-full">0 tài sản</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+
+    <!-- METRICS DASHBOARD -->
+    <section id="metrics-dashboard" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-panel metric-card p-5 rounded-2xl relative overflow-hidden group">
+            <div class="card-glow"></div>
+            <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-brand-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            </div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tổng Số Tài Sản</p>
+            <p id="stat-total-count" class="text-3xl font-extrabold text-white mt-1.5 font-mono">0</p>
+            <div class="flex items-center gap-1.5 mt-2 text-xs text-brand-500 font-medium">
+                <span class="inline-block w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                Đang quản lý trực tuyến
+            </div>
+        </div>
+        <div class="glass-panel metric-card p-5 rounded-2xl relative overflow-hidden group">
+            <div class="card-glow"></div>
+            <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tổng Nguyên Giá</p>
+            <p id="stat-total-cost" class="text-2xl font-extrabold text-emerald-400 mt-1.5 font-mono">0đ</p>
+            <div class="text-[10px] text-slate-500 mt-2">Tổng vốn đầu tư TSCĐ</div>
+        </div>
+        <div class="glass-panel metric-card p-5 rounded-2xl relative overflow-hidden group">
+            <div class="card-glow"></div>
+            <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Khấu Hao Lũy Kế</p>
+            <p id="stat-accumulated-dep" class="text-2xl font-extrabold text-slate-300 mt-1.5 font-mono">0đ</p>
+            <div class="mt-2">
+                <div class="flex justify-between text-[10px] text-slate-500 mb-1">
+                    <span>Tỷ lệ thu hồi</span>
+                    <span id="stat-dep-percentage" class="text-amber-500 font-bold">0%</span>
+                </div>
+                <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="dep-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full progress-bar" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+        <div class="glass-panel metric-card p-5 rounded-2xl relative overflow-hidden group">
+            <div class="card-glow"></div>
+            <div class="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-24 w-24 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Giá Trị Còn Lại</p>
+            <p id="stat-book-value" class="text-2xl font-extrabold text-cyan-400 mt-1.5 font-mono">0đ</p>
+            <div class="text-[10px] text-slate-500 mt-2">TSCĐ ròng hiện tại</div>
+        </div>
+    </section>
+
+    <!-- ALERT ZONE -->
+    <section id="alert-zone" class="hidden">
+        <div class="bg-amber-950/20 border border-amber-500/20 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <div class="p-1.5 bg-amber-500/10 text-amber-500 rounded-lg mt-0.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-amber-300">CẢNH BÁO KHẤU HAO TÀI SẢN</h4>
+                    <p class="text-xs text-amber-400/80 mt-0.5">Có tài sản sắp hoặc đã khấu hao hết. Cần chuẩn bị phương án thanh lý hoặc đánh giá lại.</p>
+                </div>
+            </div>
+            <div id="alert-asset-pills" class="flex flex-wrap gap-2 max-w-lg"></div>
+        </div>
+    </section>
+
+    <!-- EXCEL DROP ZONE (shown when no assets) -->
+    <div id="excel-drop-zone" class="drop-zone rounded-2xl p-8 text-center hidden" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        <div class="flex flex-col items-center gap-3">
+            <div class="p-4 bg-emerald-500/10 text-emerald-400 rounded-2xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-white">Kéo & thả file Excel vào đây</h3>
+            <p class="text-xs text-slate-400 max-w-sm">Hỗ trợ định dạng .xlsx, .xls, .csv — hoặc <button onclick="document.getElementById('excelImportFile').click()" class="text-brand-500 underline font-semibold">click để chọn file</button></p>
+            <p class="text-[10px] text-slate-500">Chưa có mẫu? <button onclick="downloadExcelTemplate()" class="text-brand-500 underline">Tải mẫu Excel chuẩn</button> về điền trước</p>
+        </div>
+    </div>
+
+    <!-- STANDARD TABS -->
+    <div class="flex bg-slate-900/50 rounded-2xl p-1.5 gap-1.5 max-w-3xl mx-auto w-full no-print" style="border:1px solid rgba(255,255,255,0.06); backdrop-filter:blur(12px);">
+        <button onclick="switchStandardTab('VAS')" id="tab-btn-vas"
+            class="tab-glass flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+            <span class="dot-vas w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+            Chuẩn Mực VAS
+        </button>
+        <button onclick="switchStandardTab('IFRS')" id="tab-btn-ifrs"
+            class="tab-glass flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0"></span>
+            Chuẩn Mực IFRS
+        </button>
+        <button onclick="switchStandardTab('RECONCILE')" id="tab-btn-reconcile"
+            class="tab-glass flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200">
+            <span class="dot-rec w-2.5 h-2.5 rounded-full bg-cyan-400 shrink-0"></span>
+            Đối Chiếu Chuyển Đổi
+        </button>
+    </div>
+
+    <!-- WORKSPACE GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- LEFT PANEL -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+
+            <!-- SEARCH & FILTER BAR -->
+            <div id="search-filter-panel" class="glass-panel glass-block p-4 rounded-2xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                <div class="relative flex-grow">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    </span>
+                    <input type="text" id="asset-search" oninput="renderAssets()" class="w-full pl-9 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-sm placeholder-slate-500 focus:outline-none focus:border-brand-500/50 transition-all text-white" placeholder="Tìm theo tên hoặc mã tài sản...">
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="asset-category-filter" onchange="renderAssets()" class="px-3 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-brand-500 transition-all cursor-pointer">
+                        <option value="ALL">Tất cả danh mục</option>
+                        <option value="MACHINERY">Máy móc & Thiết bị</option>
+                        <option value="REAL_ESTATE">Nhà cửa & Vật kiến trúc</option>
+                        <option value="VEHICLE">Phương tiện vận tải</option>
+                        <option value="OFFICE">Thiết bị văn phòng</option>
+                        <option value="OTHER">Tài sản khác</option>
+                    </select>
+                    <button id="add-asset-btn" onclick="openAddAssetForCurrentTab()" class="px-4 py-2.5 bg-brand-500 hover:bg-brand-600 active:scale-[0.98] text-slate-950 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 glow-emerald shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+                        Thêm Tài Sản
+                    </button>
+                </div>
+            </div>
+
+            <!-- ASSET TABLE -->
+            <div id="main-asset-card" class="glass-panel glass-block rounded-2xl overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 border-b border-slate-800/80 bg-slate-900/30 flex justify-between items-center">
+                    <h3 class="font-bold text-sm text-slate-200 tracking-wide flex items-center gap-2">
+                        <span id="asset-list-title">DANH SÁCH TÀI SẢN VAS</span>
+                        <span id="asset-badge-count" class="px-2 py-0.5 bg-slate-800 rounded-full font-mono text-[10px] text-slate-400">0</span>
+                    </h3>
+                    <div class="flex items-center gap-3">
+                        <button onclick="exportSelectedToExcel()" id="bulk-export-btn" class="hidden text-xs text-cyan-400 hover:text-cyan-300 transition-colors flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Xuất đã chọn
+                        </button>
+                        <button onclick="confirmClearAllAssets()" class="text-xs text-slate-500 hover:text-rose-400 transition-colors flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            Xóa toàn bộ
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900/50 text-slate-400 uppercase tracking-wider border-b border-slate-800/80 font-semibold text-[10px]">
+                                <th class="py-3 px-3 w-8"><input type="checkbox" id="select-all-cb" onchange="toggleSelectAll(this.checked)" class="accent-brand-500 w-3 h-3"></th>
+                                <th class="py-3 px-3">Tài sản / Mã</th>
+                                <th class="py-3 px-3">Chuẩn</th>
+                                <th class="py-3 px-3">Danh mục</th>
+                                <th class="py-3 px-3 text-right">Nguyên giá</th>
+                                <th class="py-3 px-3 text-right">Còn lại</th>
+                                <th class="py-3 px-3 text-center">Trạng thái</th>
+                                <th class="py-3 px-3 text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="asset-table-body" class="divide-y divide-slate-800/50"></tbody>
+                    </table>
+                    <div id="empty-state" class="py-16 text-center hidden">
+                        <div class="inline-flex p-4 bg-slate-900 text-slate-600 rounded-full mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                        </div>
+                        <h4 class="text-sm font-semibold text-slate-300">Chưa có dữ liệu tài sản</h4>
+                        <p class="text-xs text-slate-500 mt-1">Import từ Excel hoặc thêm mới thủ công</p>
+                        <div class="flex justify-center gap-3 mt-4">
+                            <button onclick="document.getElementById('excelImportFile').click()" class="px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold rounded-xl hover:bg-emerald-500/20 transition-all flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+                                Import Excel
+                            </button>
+                            <button onclick="loadDemoData()" class="px-4 py-2 bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold rounded-xl hover:bg-slate-700 transition-all">
+                                Dữ liệu mẫu
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECONCILIATION WORKSPACE -->
+            <div id="reconciliation-workspace" class="hidden flex flex-col gap-6 glass-workspace">
+                <div class="glass-panel p-6 rounded-2xl flex flex-col gap-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 bg-cyan-400 rounded-full animate-ping"></span>
+                                Phòng Đối Chiếu So Sánh Song Chuẩn
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Mô hình hóa tác động chuyển dịch tài chính từ VAS sang IFRS</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Chọn tài sản để đối chiếu:</label>
+                        <select id="reconcile-asset-select" onchange="runReconciliationAnalysis()" class="w-full px-3.5 py-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-cyan-400 transition-all"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-panel p-4 rounded-xl border border-emerald-500/10">
+                        <p class="text-[10px] text-slate-400 uppercase font-semibold">Khấu hao lũy kế VAS</p>
+                        <p id="reconcile-vas-accum" class="text-base font-bold text-emerald-400 mt-1 font-mono">0đ</p>
+                        <span class="text-[9px] text-slate-500 font-mono">Mô hình nguyên khối</span>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl border border-indigo-500/10">
+                        <p class="text-[10px] text-slate-400 uppercase font-semibold">Khấu hao lũy kế IFRS</p>
+                        <p id="reconcile-ifrs-accum" class="text-base font-bold text-indigo-400 mt-1 font-mono">0đ</p>
+                        <span class="text-[9px] text-slate-500 font-mono">Component Depreciation</span>
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl border border-cyan-500/10">
+                        <p class="text-[10px] text-slate-400 uppercase font-semibold">Chênh lệch chuyển đổi</p>
+                        <p id="reconcile-diff" class="text-base font-bold text-cyan-400 mt-1 font-mono">0đ</p>
+                        <span class="text-[9px] text-slate-500 font-mono" id="reconcile-diff-lbl">Cần điều chỉnh</span>
+                    </div>
+                </div>
+                <div class="glass-panel p-5 rounded-2xl bg-cyan-950/10 border border-cyan-500/20">
+                    <h4 class="text-xs font-bold text-cyan-400 flex items-center gap-1.5 uppercase">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        KHUYẾN NGHỊ BÚT TOÁN ĐIỀU CHỈNH (IFRS 1)
+                    </h4>
+                    <p class="text-[11px] text-slate-300 mt-2 whitespace-pre-line" id="reconcile-guidance-text">Vui lòng lựa chọn tài sản để nhận định lượng hạch toán.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+
+            <div id="analytics-panel" class="glass-panel glass-block rounded-2xl p-6 flex flex-col gap-5 transition-all duration-300 opacity-50 pointer-events-none">
+                <div class="flex justify-between items-start border-b border-slate-800 pb-4">
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span id="selected-asset-cat" class="px-2 py-0.5 bg-slate-800 rounded font-mono text-[9px] text-slate-400 uppercase tracking-wider">CHƯA CHỌN</span>
+                            <span id="selected-asset-standard" class="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded font-mono text-[9px] font-bold uppercase">---</span>
+                        </div>
+                        <h3 id="selected-asset-name" class="text-base font-bold text-white mt-1">Chọn một tài sản để phân tích</h3>
+                        <p id="selected-asset-code" class="text-xs text-slate-500 font-mono mt-0.5">Mã TSCĐ: ---</p>
+                    </div>
+                    <span id="selected-asset-status" class="px-2 py-0.5 bg-slate-800 text-slate-400 text-[10px] font-bold rounded-full">---</span>
+                </div>
+
+                <!-- Component breakdown -->
+                <div id="component-breakdown-panel" class="hidden bg-slate-900/40 p-4 rounded-xl border border-brand-500/20">
+                    <h4 class="text-xs font-bold text-brand-500 flex items-center gap-1.5 border-b border-slate-800 pb-2 mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                        CẤU PHẦN TÀI SẢN (IAS 16)
+                    </h4>
+                    <div id="component-breakdown-list" class="space-y-2 max-h-36 overflow-y-auto"></div>
+                </div>
+
+                <!-- Impairment -->
+                <div id="impairment-adjustment-panel" class="hidden bg-rose-950/10 p-4 rounded-xl border border-rose-500/20">
+                    <h4 class="text-xs font-bold text-rose-400 flex items-center gap-1.5 mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        SUY GIẢM GIÁ TRỊ (IAS 36)
+                    </h4>
+                    <div class="flex gap-2">
+                        <input type="number" id="impairment-value-input" class="bg-slate-950 border border-slate-800 text-xs text-white px-3 py-1.5 rounded-lg w-full font-mono focus:outline-none focus:border-rose-500" placeholder="Số tiền tổn thất (VND)">
+                        <button onclick="applyImpairment()" class="bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all whitespace-nowrap">Ghi Nhận</button>
+                    </div>
+                    <div id="impairment-history-list" class="text-[10px] text-slate-400 space-y-1 mt-2"></div>
+                </div>
+
+                <!-- Financial details -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950/50 p-3 rounded-xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase font-semibold">Nguyên giá gốc</p>
+                        <p id="detail-cost" class="text-sm font-bold text-slate-200 mt-1 font-mono">0đ</p>
+                    </div>
+                    <div class="bg-slate-950/50 p-3 rounded-xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase font-semibold">Giá trị thanh lý</p>
+                        <p id="detail-salvage" class="text-sm font-bold text-slate-200 mt-1 font-mono">0đ</p>
+                    </div>
+                    <div class="bg-slate-950/50 p-3 rounded-xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase font-semibold">KH tháng đầu</p>
+                        <p id="detail-first-month" class="text-sm font-bold text-brand-500 mt-1 font-mono">0đ</p>
+                    </div>
+                    <div class="bg-slate-950/50 p-3 rounded-xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase font-semibold">KH tháng sau</p>
+                        <p id="detail-regular-month" class="text-sm font-bold text-brand-500 mt-1 font-mono">0đ</p>
+                    </div>
+                </div>
+
+                <!-- Sandbox -->
+                <div class="bg-slate-900/40 p-4 rounded-xl border border-brand-500/10">
+                    <h4 class="text-xs font-bold text-brand-500 tracking-wide flex items-center gap-1.5 mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.003 9.003 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                        HỘP CÁT MÔ PHỎNG
+                    </h4>
+                    <div class="flex flex-col gap-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Thời gian sử dụng:</span>
+                            <span id="sim-life-val" class="font-bold text-brand-500 font-mono">5 năm</span>
+                        </div>
+                        <input type="range" id="sim-life-range" min="1" max="30" step="1" oninput="runSandboxSimulation()" class="w-full accent-brand-500 h-1 bg-slate-950 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-400">Giá trị thu hồi:</span>
+                            <span id="sim-salvage-val" class="font-bold text-brand-500 font-mono">0đ</span>
+                        </div>
+                        <input type="range" id="sim-salvage-range" min="0" max="100" step="1" oninput="runSandboxSimulation()" class="w-full accent-brand-500 h-1 bg-slate-950 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                    <h4 class="text-xs font-bold text-slate-300 uppercase mb-3">Biểu Đồ Lộ Trình Giá Trị Tài Sản</h4>
+                    <div class="h-44 relative"><canvas id="depreciationChart"></canvas></div>
+                </div>
+
+                <!-- Ledger -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-bold text-slate-300 uppercase">Bảng Phân Bổ Khấu Hao</h4>
+                        <button onclick="exportCurrentAssetToExcel()" class="text-xs text-brand-500 hover:underline flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Xuất Excel
+                        </button>
+                    </div>
+                    <div class="overflow-y-auto max-h-56 bg-slate-950/40 rounded-xl border border-slate-800">
+                        <table class="w-full text-left text-xs border-collapse font-sans">
+                            <thead>
+                                <tr class="bg-slate-900/60 text-slate-400 border-b border-slate-800 font-semibold text-[10px]">
+                                    <th class="py-2.5 px-3">Chu kỳ</th>
+                                    <th class="py-2.5 px-3 text-right">KH Chu Kỳ</th>
+                                    <th class="py-2.5 px-3 text-right">Lũy Kế</th>
+                                    <th class="py-2.5 px-3 text-right">Còn Lại</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detail-ledger-body" class="divide-y divide-slate-800/40 font-mono"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="mt-auto border-t border-slate-900 bg-slate-950/60 py-4 no-print" style="border-top:1px solid rgba(16,185,129,0.08);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <img
+                src="https://lms.ptscpos.com.vn/pluginfile.php/1/core_admin/favicon/64x64/1780298717/PTSC%20POS%20logo%20c%C3%B3%20n%E1%BB%81n.jpg"
+                alt="PTSC POS"
+                style="height:28px; width:auto; object-fit:contain; border-radius:0; opacity:0.75;"
+                class="hover:opacity-100 transition-opacity"
+                onerror="this.style.display='none'"
+            >
+            <div class="w-px h-5 bg-slate-800"></div>
+            <div>
+                <p class="text-[10px] text-slate-400 font-bold leading-tight">CÔNG TY CỔ PHẦN VẬN HÀNH VÀ XÂY LẮP PTSC</p>
+                <p class="text-[9px] text-slate-600 italic leading-tight">PTSC OFFSHORE SERVICES JSC</p>
+            </div>
+        </div>
+        <p class="text-xs text-slate-700 text-center">© 2026 — Hệ Thống Tính Khấu Hao VAS-IFRS PRO · Sáng kiến cải tiến R&amp;D · Bảo mật cục bộ</p>
+        <p class="text-[10px] text-slate-700 font-mono">v2.0 PRO</p>
+    </div>
+</footer>
+
+<!-- ADD/EDIT ASSET MODAL -->
+<div id="asset-modal" class="fixed inset-0 z-50 overflow-y-auto hidden">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+        <div onclick="toggleAssetModal(false)" class="fixed inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="inline-block align-bottom glass-panel text-left rounded-3xl shadow-2xl sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full overflow-hidden relative z-10">
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/30">
+                <h3 class="text-sm font-bold text-white uppercase flex items-center gap-2" id="modal-title">
+                    <span class="p-1.5 bg-brand-500/10 text-brand-500 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </span>
+                    Khai báo tài sản mới
+                </h3>
+                <button onclick="toggleAssetModal(false)" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <form id="asset-form" onsubmit="saveAsset(event)" class="p-6 flex flex-col gap-4">
+                <input type="hidden" id="asset-id">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Tên tài sản *</label>
+                        <input type="text" id="form-name" required class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500/50" placeholder="Ví dụ: Máy chủ Dell PowerEdge">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Chuẩn kế toán *</label>
+                        <select id="form-standard" onchange="toggleFormStandardFields()" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-brand-500/50">
+                            <option value="VAS">VAS (Khấu hao nguyên khối)</option>
+                            <option value="IFRS">IFRS (IAS 16 - Bóc tách cấu phần)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="standard-asset-inputs" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-slate-300 uppercase">Nguyên giá (VND) *</label>
+                            <input type="number" id="form-cost" min="100000" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500/50 font-mono" placeholder="Nguyên giá đầu tư">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-slate-300 uppercase">Giá trị thanh lý (VND)</label>
+                            <input type="number" id="form-salvage" min="0" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500/50 font-mono" placeholder="Thường mặc định = 0">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-slate-300 uppercase">Thời gian sử dụng (Năm) *</label>
+                            <input type="number" id="form-life" min="1" max="50" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-brand-500/50 font-mono" placeholder="Số năm khấu hao">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-slate-300 uppercase">Ngày bắt đầu khấu hao *</label>
+                            <input type="date" id="form-start-date" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500/50 font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ifrs-component-inputs" class="hidden space-y-3 border-t border-slate-800 pt-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h4 class="text-xs font-bold text-brand-500 uppercase">Danh sách bộ phận (IAS 16)</h4>
+                            <p class="text-[10px] text-slate-400">Mỗi bộ phận có nguyên giá và tuổi thọ riêng</p>
+                        </div>
+                        <button type="button" onclick="addComponentRow()" class="bg-brand-500/10 hover:bg-brand-500/20 text-brand-400 font-bold text-[11px] px-2.5 py-1.5 rounded-lg border border-brand-500/20 transition-all">+ Thêm Bộ Phận</button>
+                    </div>
+                    <div class="grid grid-cols-12 gap-1 text-[9px] text-slate-500 uppercase font-bold px-2">
+                        <span class="col-span-4">Tên bộ phận</span>
+                        <span class="col-span-3">Nguyên giá</span>
+                        <span class="col-span-2">Số năm</span>
+                        <span class="col-span-2">Thanh lý</span>
+                        <span class="col-span-1"></span>
+                    </div>
+                    <div id="component-container" class="space-y-2 max-h-48 overflow-y-auto"></div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Ngày bắt đầu khấu hao *</label>
+                        <input type="date" id="form-start-date-ifrs" class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-brand-500/50 font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Danh mục TSCĐ *</label>
+                        <select id="form-category" required class="px-3.5 py-2.5 bg-slate-900/80 border border-slate-800 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-brand-500/50">
+                            <option value="MACHINERY">Máy móc & Thiết bị</option>
+                            <option value="REAL_ESTATE">Nhà cửa & Vật kiến trúc</option>
+                            <option value="VEHICLE">Phương tiện vận tải</option>
+                            <option value="OFFICE">Thiết bị văn phòng</option>
+                            <option value="OTHER">Tài sản khác</option>
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-slate-300 uppercase">Phương pháp khấu hao *</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="flex p-2.5 bg-slate-900/40 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all items-center gap-2">
+                                <input type="radio" name="form-method" value="straight_line" checked class="accent-brand-500">
+                                <span class="text-[11px] font-bold text-slate-200">Đường Thẳng</span>
+                            </label>
+                            <label class="flex p-2.5 bg-slate-900/40 border border-slate-800 rounded-xl cursor-pointer hover:border-slate-700 transition-all items-center gap-2">
+                                <input type="radio" name="form-method" value="double_declining" class="accent-brand-500">
+                                <span class="text-[11px] font-bold text-slate-200">Dư Giảm Kép</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 mt-2 border-t border-slate-800 pt-4">
+                    <button type="button" onclick="toggleAssetModal(false)" class="px-4 py-2.5 bg-slate-900 text-slate-300 font-bold text-xs rounded-xl transition-all hover:bg-slate-800">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold text-xs rounded-xl transition-all">Xác Nhận Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div id="confirm-modal" class="fixed inset-0 z-50 hidden">
+    <div class="flex items-center justify-center min-h-screen px-4">
+        <div class="fixed inset-0 bg-black/85 backdrop-blur-sm"></div>
+        <div class="relative glass-panel text-left rounded-3xl shadow-2xl max-w-md w-full overflow-hidden z-10">
+            <div class="p-6">
+                <div class="flex items-start gap-4">
+                    <div class="p-2 bg-rose-500/10 text-rose-500 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white uppercase" id="confirm-title">Xác nhận thao tác</h3>
+                        <p class="text-xs text-slate-400 mt-2" id="confirm-message"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-900/50 border-t border-slate-800 flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl">Hủy</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- HELP MODAL -->
+<div id="help-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex items-center justify-center min-h-screen px-4 py-8">
+        <div onclick="toggleHelpModal(false)" class="fixed inset-0 bg-black/85 backdrop-blur-sm"></div>
+        <div class="relative glass-panel rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden z-10">
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/40">
+                <h3 class="text-sm font-bold text-white uppercase flex items-center gap-2">
+                    <span class="p-1.5 bg-brand-500/10 text-brand-500 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    </span>
+                    Hướng Dẫn Sử Dụng · VAS-IFRS PRO
+                </h3>
+                <button onclick="toggleHelpModal(false)" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[60vh] text-xs text-slate-300 leading-relaxed space-y-6">
+
+                <!-- IMPORT EXCEL GUIDE -->
+                <div class="bg-emerald-500/5 border border-emerald-500/20 rounded-xl p-4">
+                    <h4 class="font-bold text-emerald-400 text-sm mb-2 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10"/></svg>
+                        Import từ Excel — Tính năng mới
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2 text-slate-300">
+                        <li>Click <strong class="text-white">"Mẫu Excel"</strong> để tải file mẫu chuẩn về máy</li>
+                        <li>Điền dữ liệu tài sản vào file mẫu (tên, nguyên giá, thời gian, ngày bắt đầu...)</li>
+                        <li>Click <strong class="text-white">"Import Excel"</strong> hoặc kéo thả file vào drop zone</li>
+                        <li>Kiểm tra preview và map cột nếu cần, rồi click <strong class="text-white">"Xác Nhận Import"</strong></li>
+                    </ol>
+                    <div class="mt-3 bg-slate-900/40 rounded-lg p-3 font-mono text-[10px] text-slate-400">
+                        <strong class="text-emerald-400">Cột bắt buộc:</strong> ten_tai_san, nguyen_gia, thoi_gian (năm), ngay_bat_dau (dd/mm/yyyy)<br>
+                        <strong class="text-emerald-400">Cột tuỳ chọn:</strong> gia_tri_thanh_ly, danh_muc, phuong_phap, chuan_ke_toan
+                    </div>
+                </div>
+
+                <!-- EXPORT GUIDE -->
+                <div class="bg-cyan-500/5 border border-cyan-500/20 rounded-xl p-4">
+                    <h4 class="font-bold text-cyan-400 text-sm mb-2">Xuất báo cáo</h4>
+                    <ul class="space-y-1.5 text-slate-300">
+                        <li>• <strong class="text-white">Xuất Excel:</strong> Toàn bộ danh sách tài sản + lịch trình khấu hao từng tài sản vào nhiều sheet</li>
+                        <li>• <strong class="text-white">Xuất PDF:</strong> Báo cáo tổng hợp dạng bảng, sẵn sàng trình hội đồng/kiểm toán</li>
+                        <li>• <strong class="text-white">Xuất Excel tài sản đơn:</strong> Click "Xuất Excel" trong panel phân tích bên phải khi đang xem một tài sản</li>
+                        <li>• <strong class="text-white">Xuất đã chọn:</strong> Tick checkbox nhiều tài sản → click "Xuất đã chọn"</li>
+                    </ul>
+                </div>
+
+                <!-- VAS GUIDE -->
+                <div>
+                    <h4 class="font-bold text-white text-sm border-b border-slate-800 pb-1 mb-2">Nhập tài sản thủ công</h4>
+                    <ul class="space-y-1.5 text-slate-300">
+                        <li>• <strong class="text-white">Tab VAS:</strong> Nhập tài sản nguyên khối — điền nguyên giá, thời gian, ngày bắt đầu</li>
+                        <li>• <strong class="text-white">Tab IFRS:</strong> Bóc tách cấu phần theo IAS 16 — thêm từng bộ phận với tuổi thọ riêng</li>
+                        <li>• <strong class="text-white">Impairment (IAS 36):</strong> Với tài sản IFRS, ghi nhận tổn thất giá trị để điều chỉnh lộ trình</li>
+                        <li>• <strong class="text-white">Tab Đối Chiếu:</strong> So sánh khấu hao VAS vs IFRS và nhận gợi ý bút toán chuyển đổi</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-900/50 border-t border-slate-800 flex justify-end">
+                <button onclick="toggleHelpModal(false)" class="px-5 py-2 bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold text-xs rounded-xl">Đã Hiểu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// =============================================
+// CORE STATE
+// =============================================
+let assets = JSON.parse(localStorage.getItem('fixed_assets_data_v2')) || [];
+let selectedAssetId = null;
+let activeChart = null;
+let activeStandardTab = 'VAS';
+let selectedAssetIds = new Set();
+let pendingExcelData = [];
+let pendingExcelHeaders = [];
+
+const categoryMap = {
+    'MACHINERY': { label: 'Máy móc & Thiết bị', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+    'REAL_ESTATE': { label: 'Nhà cửa & Kiến trúc', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
+    'VEHICLE': { label: 'Phương tiện vận tải', color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' },
+    'OFFICE': { label: 'Thiết bị văn phòng', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+    'OTHER': { label: 'Khác', color: 'bg-slate-500/10 text-slate-400 border-slate-500/20' }
+};
+
+// =============================================
+// TOAST
+// =============================================
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'glass-panel px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-800 transition-all duration-300 transform translate-x-12 opacity-0 pointer-events-auto';
+    const icons = {
+        success: `<svg class="h-5 w-5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+        error: `<svg class="h-5 w-5 text-rose-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
+        info: `<svg class="h-5 w-5 text-cyan-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+    };
+    toast.innerHTML = `${icons[type]||icons.info}<div class="text-xs font-semibold text-white">${message}</div>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.classList.remove('translate-x-12', 'opacity-0'), 10);
+    setTimeout(() => { toast.classList.add('translate-x-12', 'opacity-0'); setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+// =============================================
+// CONFIRM DIALOG
+// =============================================
+let confirmResolve;
+function showConfirm(title, message, isDanger = true) {
+    document.getElementById('confirm-title').innerText = title;
+    document.getElementById('confirm-message').innerText = message;
+    const okBtn = document.getElementById('confirm-ok-btn');
+    okBtn.className = isDanger
+        ? 'px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl'
+        : 'px-4 py-2 bg-brand-500 hover:bg-brand-600 text-slate-950 font-bold text-xs rounded-xl';
+    document.getElementById('confirm-modal').classList.remove('hidden');
+    return new Promise(res => { confirmResolve = res; });
+}
+document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    if (confirmResolve) confirmResolve(true);
+});
+document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+    document.getElementById('confirm-modal').classList.add('hidden');
+    if (confirmResolve) confirmResolve(false);
+});
+
+// =============================================
+// EXCEL IMPORT
+// =============================================
+function importFromExcel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const wb = XLSX.read(e.target.result, { type: 'binary', cellDates: true });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const data = XLSX.utils.sheet_to_json(ws, { raw: false, defval: '' });
+            if (!data || data.length === 0) { showToast('File Excel không có dữ liệu!', 'error'); return; }
+            pendingExcelData = data;
+            pendingExcelHeaders = Object.keys(data[0]);
+            showExcelPreviewModal(data);
+        } catch(err) {
+            showToast('Lỗi đọc file Excel: ' + err.message, 'error');
+        }
+    };
+    reader.readAsBinaryString(file);
+    event.target.value = '';
+}
+
+function showExcelPreviewModal(data) {
+    const headers = Object.keys(data[0]);
+    const modal = document.getElementById('excel-import-modal');
+    document.getElementById('excel-preview-info').innerHTML = `<span class="text-brand-400 font-bold">${data.length}</span> dòng dữ liệu · <span class="text-slate-300">${headers.length}</span> cột được phát hiện`;
+    document.getElementById('import-count').innerText = `${data.length} tài sản`;
+
+    // Build preview table
+    const thead = document.getElementById('excel-preview-head');
+    thead.innerHTML = `<tr>${headers.map(h => `<th class="py-2 px-3 text-left font-semibold whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+    const tbody = document.getElementById('excel-preview-body');
+    tbody.innerHTML = data.slice(0, 5).map(row =>
+        `<tr class="hover:bg-slate-900/30">${headers.map(h => `<td class="py-2 px-3 text-slate-300 whitespace-nowrap">${row[h]||''}</td>`).join('')}</tr>`
+    ).join('');
+
+    // Build column mapping
+    const mappingFields = [
+        { key: 'col_name', label: 'Tên tài sản', required: true },
+        { key: 'col_cost', label: 'Nguyên giá', required: true },
+        { key: 'col_life', label: 'Thời gian (năm)', required: true },
+        { key: 'col_startdate', label: 'Ngày bắt đầu', required: true },
+        { key: 'col_salvage', label: 'Giá trị thanh lý', required: false },
+        { key: 'col_category', label: 'Danh mục', required: false },
+        { key: 'col_method', label: 'Phương pháp KH', required: false },
+        { key: 'col_standard', label: 'Chuẩn kế toán', required: false },
+    ];
+
+    const autoMap = {
+        col_name: findHeader(headers, ['ten_tai_san','tên tài sản','name','ten ts','tên ts','tài sản','asset name','asset']),
+        col_cost: findHeader(headers, ['nguyen_gia','nguyên giá','cost','giá trị','gia tri','original cost','nguyen gia']),
+        col_life: findHeader(headers, ['thoi_gian','thời gian','life','so nam','số năm','tuoi tho','tuổi thọ','nam','useful life']),
+        col_startdate: findHeader(headers, ['ngay_bat_dau','ngày bắt đầu','start date','ngay kh','ngày kh','start','date']),
+        col_salvage: findHeader(headers, ['gia_tri_thanh_ly','thanh lý','salvage','residual','gia thanh ly']),
+        col_category: findHeader(headers, ['danh_muc','danh mục','category','loai','loại']),
+        col_method: findHeader(headers, ['phuong_phap','phương pháp','method','kh method']),
+        col_standard: findHeader(headers, ['chuan_ke_toan','chuẩn kế toán','standard','vas ifrs']),
+    };
+
+    const mapping = document.getElementById('column-mapping');
+    mapping.innerHTML = mappingFields.map(f => `
+        <div class="flex flex-col gap-1">
+            <label class="text-[10px] font-bold text-slate-400 uppercase">${f.label}${f.required ? ' <span class="text-rose-400">*</span>' : ''}</label>
+            <select id="${f.key}" class="px-2 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-brand-500">
+                <option value="">-- Chọn cột --</option>
+                ${headers.map(h => `<option value="${h}" ${autoMap[f.key]===h?'selected':''}>${h}</option>`).join('')}
+            </select>
+        </div>
+    `).join('');
+
+    modal.classList.remove('hidden');
+}
+
+function findHeader(headers, candidates) {
+    for (const c of candidates) {
+        const found = headers.find(h => h.toLowerCase().replace(/\s+/g,'_').includes(c.replace(/\s+/g,'_').toLowerCase()) || h.toLowerCase().includes(c.toLowerCase()));
+        if (found) return found;
+    }
+    return '';
+}
+
+function closeExcelModal() {
+    document.getElementById('excel-import-modal').classList.add('hidden');
+    pendingExcelData = [];
+    pendingExcelHeaders = [];
+}
+
+function confirmExcelImport() {
+    const colName = document.getElementById('col_name').value;
+    const colCost = document.getElementById('col_cost').value;
+    const colLife = document.getElementById('col_life').value;
+    const colStart = document.getElementById('col_startdate').value;
+    const colSalvage = document.getElementById('col_salvage').value;
+    const colCategory = document.getElementById('col_category').value;
+    const colMethod = document.getElementById('col_method').value;
+    const colStandard = document.getElementById('col_standard').value;
+
+    if (!colName || !colCost || !colLife || !colStart) {
+        showToast('Vui lòng map đủ các cột bắt buộc (có dấu *)!', 'error');
+        return;
+    }
+
+    let imported = 0;
+    let skipped = 0;
+
+    pendingExcelData.forEach((row, idx) => {
+        try {
+            const name = String(row[colName] || '').trim();
+            const cost = parseFloat(String(row[colCost] || '0').replace(/[,.\s]/g, '').replace(/[^\d]/g, ''));
+            const life = parseInt(String(row[colLife] || '0').replace(/[^\d]/g, ''));
+            const startRaw = row[colStart];
+            
+            if (!name || !cost || !life || !startRaw) { skipped++; return; }
+
+            // Parse date — handle dd/mm/yyyy, yyyy-mm-dd, Excel serial date
+            let startDate = parseExcelDate(startRaw);
+            if (!startDate) { skipped++; return; }
+
+            const salvage = colSalvage ? parseFloat(String(row[colSalvage] || '0').replace(/[,.\s]/g, '').replace(/[^\d]/g, '')) || 0 : 0;
+            
+            // Category mapping
+            let category = 'OTHER';
+            if (colCategory && row[colCategory]) {
+                const catVal = String(row[colCategory]).toLowerCase();
+                if (catVal.includes('máy') || catVal.includes('thiết bị') || catVal.includes('machinery')) category = 'MACHINERY';
+                else if (catVal.includes('nhà') || catVal.includes('vật kiến') || catVal.includes('real')) category = 'REAL_ESTATE';
+                else if (catVal.includes('xe') || catVal.includes('phương tiện') || catVal.includes('vehicle')) category = 'VEHICLE';
+                else if (catVal.includes('văn phòng') || catVal.includes('office')) category = 'OFFICE';
+            }
+
+            // Method mapping
+            let method = 'straight_line';
+            if (colMethod && row[colMethod]) {
+                const mVal = String(row[colMethod]).toLowerCase();
+                if (mVal.includes('ddb') || mVal.includes('giảm dần') || mVal.includes('declining') || mVal.includes('double')) method = 'double_declining';
+            }
+
+            // Standard mapping
+            let standard = 'VAS';
+            if (colStandard && row[colStandard]) {
+                if (String(row[colStandard]).toUpperCase().includes('IFRS')) standard = 'IFRS';
+            }
+
+            const newAsset = {
+                id: `AST-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+                name, cost, salvage, life, startDate, method, category, standard
+            };
+            if (standard === 'IFRS') newAsset.impairments = [];
+            assets.push(newAsset);
+            imported++;
+        } catch(e) {
+            skipped++;
+        }
+    });
+
+    saveToLocalStorage();
+    closeExcelModal();
+    refreshSystem();
+    showToast(`Import thành công ${imported} tài sản${skipped > 0 ? `, bỏ qua ${skipped} dòng lỗi` : ''}`, 'success');
+}
+
+function parseExcelDate(val) {
+    if (!val) return null;
+    const str = String(val).trim();
+    
+    // dd/mm/yyyy
+    const dmY = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmY) return `${dmY[3]}-${dmY[2].padStart(2,'0')}-${dmY[1].padStart(2,'0')}`;
+    
+    // yyyy-mm-dd
+    const Ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (Ymd) return `${Ymd[1]}-${Ymd[2].padStart(2,'0')}-${Ymd[3].padStart(2,'0')}`;
+    
+    // Excel serial number
+    const num = parseFloat(str);
+    if (!isNaN(num) && num > 1000) {
+        const d = new Date((num - 25569) * 86400 * 1000);
+        if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    }
+    
+    // Try native parse
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    
+    return null;
+}
+
+// Drag & Drop
+function handleDragOver(e) { e.preventDefault(); document.getElementById('excel-drop-zone').classList.add('dragover'); }
+function handleDragLeave(e) { document.getElementById('excel-drop-zone').classList.remove('dragover'); }
+function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('excel-drop-zone').classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) { const dt = new DataTransfer(); dt.items.add(file); document.getElementById('excelImportFile').files = dt.files; importFromExcel({ target: { files: [file], value: '' } }); }
+}
+
+// =============================================
+// EXCEL TEMPLATE DOWNLOAD
+// =============================================
+function downloadExcelTemplate() {
+    const wb = XLSX.utils.book_new();
+    const headers = ['ten_tai_san', 'nguyen_gia', 'thoi_gian', 'ngay_bat_dau', 'gia_tri_thanh_ly', 'danh_muc', 'phuong_phap', 'chuan_ke_toan'];
+    const sampleData = [
+        ['Máy chủ Dell PowerEdge R740', 450000000, 5, '15/03/2025', 30000000, 'MACHINERY', 'straight_line', 'VAS'],
+        ['Xe Ford Ranger Wildtrak', 920000000, 8, '01/01/2024', 120000000, 'VEHICLE', 'straight_line', 'VAS'],
+        ['Thiết bị văn phòng HP', 85000000, 3, '01/06/2024', 5000000, 'OFFICE', 'double_declining', 'VAS'],
+    ];
+    const wsData = [headers, ...sampleData];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+    // Column widths
+    ws['!cols'] = [
+        {wch:35},{wch:18},{wch:12},{wch:15},{wch:18},{wch:20},{wch:18},{wch:15}
+    ];
+    XLSX.utils.book_append_sheet(wb, ws, 'Danh sach TSCĐ');
+
+    // Instructions sheet
+    const instrData = [
+        ['HƯỚNG DẪN ĐIỀN MẪU EXCEL IMPORT'],
+        [''],
+        ['Cột', 'Mô tả', 'Ví dụ', 'Bắt buộc'],
+        ['ten_tai_san', 'Tên đầy đủ của tài sản cố định', 'Máy chủ Dell PowerEdge', 'CÓ'],
+        ['nguyen_gia', 'Nguyên giá gốc (VNĐ, không có dấu phẩy)', '450000000', 'CÓ'],
+        ['thoi_gian', 'Thời gian sử dụng hữu ích (số nguyên, đơn vị: năm)', '5', 'CÓ'],
+        ['ngay_bat_dau', 'Ngày bắt đầu trích khấu hao (dd/mm/yyyy)', '15/03/2025', 'CÓ'],
+        ['gia_tri_thanh_ly', 'Giá trị thu hồi khi thanh lý (VNĐ, để trống = 0)', '30000000', 'Không'],
+        ['danh_muc', 'Loại tài sản: MACHINERY / REAL_ESTATE / VEHICLE / OFFICE / OTHER', 'VEHICLE', 'Không'],
+        ['phuong_phap', 'Phương pháp KH: straight_line (đường thẳng) / double_declining (số dư giảm dần kép)', 'straight_line', 'Không'],
+        ['chuan_ke_toan', 'Chuẩn mực: VAS hoặc IFRS (tài sản IFRS cần nhập thủ công cấu phần)', 'VAS', 'Không'],
+    ];
+    const wsInstr = XLSX.utils.aoa_to_sheet(instrData);
+    wsInstr['!cols'] = [{wch:20},{wch:55},{wch:25},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, wsInstr, 'Huong dan');
+
+    XLSX.writeFile(wb, `Mau_Import_TSCĐ_${new Date().toISOString().slice(0,10)}.xlsx`);
+    showToast('Đã tải mẫu Excel chuẩn!', 'success');
+}
+
+// =============================================
+// EXPORT EXCEL — FULL REPORT
+// =============================================
+function exportToExcel() {
+    if (assets.length === 0) { showToast('Không có dữ liệu để xuất!', 'error'); return; }
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Asset Summary
+    const summaryHeaders = ['Mã TS', 'Tên Tài Sản', 'Chuẩn', 'Danh Mục', 'Phương Pháp', 'Nguyên Giá', 'Giá Trị Thanh Lý', 'Thời Gian (Năm)', 'Ngày Bắt Đầu', 'KH Lũy Kế', 'Giá Trị Còn Lại', 'Trạng Thái'];
+    const summaryRows = assets.map(a => {
+        const cost = a.standard === 'IFRS' && a.components ? a.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(a.cost);
+        const salvage = a.standard === 'IFRS' && a.components ? a.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0) : parseFloat(a.salvage||0);
+        const { currentBookValue, accumDep, status } = calculateCurrentStatus(a);
+        const catLabel = (categoryMap[a.category]||categoryMap['OTHER']).label;
+        const statusLabel = status === 'EXPIRED' ? 'Đã hết KH' : status === 'WARNING' ? 'Sắp hết KH' : 'Đang KH';
+        return [a.id, a.name, a.standard||'VAS', catLabel, a.method==='straight_line'?'Đường Thẳng':'Dư Giảm Kép', cost, salvage, a.life||Math.max(...(a.components||[]).map(c=>c.life)), a.startDate, accumDep, currentBookValue, statusLabel];
+    });
+    const ws1 = XLSX.utils.aoa_to_sheet([summaryHeaders, ...summaryRows]);
+    ws1['!cols'] = [{wch:18},{wch:35},{wch:8},{wch:22},{wch:16},{wch:18},{wch:18},{wch:14},{wch:14},{wch:18},{wch:18},{wch:12}];
+    // Add company header rows before data
+    const companyRows = [
+        ['CÔNG TY CỔ PHẦN VẬN HÀNH VÀ XÂY LẮP PTSC — PTSC OFFSHORE SERVICES JSC'],
+        [`Báo cáo khấu hao tài sản cố định — Xuất ngày: ${new Date().toLocaleDateString('vi-VN')}`],
+        []
+    ];
+    const ws1WithHeader = XLSX.utils.aoa_to_sheet([...companyRows, summaryHeaders, ...summaryRows]);
+    ws1WithHeader['!cols'] = ws1['!cols'];
+    XLSX.utils.book_append_sheet(wb, ws1WithHeader, 'Tong Hop TSCĐ');
+
+    // Sheet 2+: Individual schedules (first 10 assets to avoid huge file)
+    const exportAssets = assets.slice(0, 15);
+    exportAssets.forEach(a => {
+        const schedule = generateDepreciationSchedule(a);
+        const sheetName = a.name.slice(0, 25).replace(/[\\\/\*\?\[\]:]/g, '_');
+        const headers = ['Năm', 'Năm Lịch', 'Đầu Kỳ', 'KH Trong Kỳ', 'KH Lũy Kế', 'Cuối Kỳ'];
+        const rows = schedule.map(s => [s.year, s.calendarYear, s.beginning, s.expense, s.accumulated, s.ending]);
+        const ws = XLSX.utils.aoa_to_sheet([
+            [`Lịch Trình Khấu Hao: ${a.name}`],
+            [`Chuẩn: ${a.standard||'VAS'} | Phương pháp: ${a.method==='straight_line'?'Đường Thẳng':'Dư Giảm Kép'}`],
+            [],
+            headers,
+            ...rows
+        ]);
+        ws['!cols'] = [{wch:6},{wch:10},{wch:18},{wch:18},{wch:18},{wch:18}];
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    });
+
+    XLSX.writeFile(wb, `BaoCao_KhauHao_VAS_IFRS_${new Date().toISOString().slice(0,10)}.xlsx`);
+    showToast(`Đã xuất Excel ${assets.length} tài sản thành công!`, 'success');
+}
+
+// Export current selected asset's schedule
+function exportCurrentAssetToExcel() {
+    const asset = assets.find(a => a.id === selectedAssetId);
+    if (!asset) { showToast('Vui lòng chọn một tài sản trước!', 'error'); return; }
+
+    const wb = XLSX.utils.book_new();
+    const schedule = generateDepreciationSchedule(asset);
+    const cost = asset.standard === 'IFRS' && asset.components ? asset.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(asset.cost);
+    const salvage = asset.standard === 'IFRS' && asset.components ? asset.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0) : parseFloat(asset.salvage||0);
+
+    const wsData = [
+        [`BÁO CÁO KHẤU HAO TÀI SẢN CỐ ĐỊNH`],
+        [`Tên tài sản: ${asset.name}`],
+        [`Mã tài sản: ${asset.id}`],
+        [`Chuẩn kế toán: ${asset.standard||'VAS'}`],
+        [`Phương pháp: ${asset.method==='straight_line'?'Đường Thẳng (Straight Line)':'Số Dư Giảm Dần Kép (Double Declining Balance)'}`],
+        [`Nguyên giá: ${formatVND(cost)}`],
+        [`Giá trị thanh lý: ${formatVND(salvage)}`],
+        [`Ngày bắt đầu: ${asset.startDate}`],
+        [],
+        ['Năm', 'Năm Lịch', 'Giá Trị Đầu Kỳ', 'Chi Phí KH Trong Kỳ', 'KH Lũy Kế', 'Giá Trị Còn Lại Cuối Kỳ'],
+        ...schedule.map(s => [s.year, s.calendarYear, s.beginning, s.expense, s.accumulated, s.ending])
+    ];
+
+    // Monthly breakdown for first 2 years
+    wsData.push([], ['CHI TIẾT KHẤU HAO THEO THÁNG (2 NĂM ĐẦU)'], ['Tháng', 'Năm', 'Chi Phí KH/Tháng', 'KH Lũy Kế', 'Giá Trị Còn Lại']);
+    const startDate = new Date(asset.startDate);
+    let bv = cost;
+    let cumDep = 0;
+    for (let m = 0; m < Math.min(24, schedule.length * 12); m++) {
+        const yearIdx = Math.floor(m / 12);
+        if (yearIdx >= schedule.length) break;
+        const monthlyDep = schedule[yearIdx].expense / 12;
+        cumDep += monthlyDep;
+        bv -= monthlyDep;
+        const d = new Date(startDate);
+        d.setMonth(d.getMonth() + m);
+        wsData.push([`T${(d.getMonth()+1).toString().padStart(2,'0')}`, d.getFullYear(), monthlyDep, cumDep, Math.max(salvage, bv)]);
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!cols'] = [{wch:8},{wch:10},{wch:22},{wch:22},{wch:22},{wch:22}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Lich trinh KH');
+
+    // If IFRS with components
+    if (asset.standard === 'IFRS' && asset.components) {
+        const compRows = [['Tên Bộ Phận', 'Nguyên Giá', 'Giá Trị Thanh Lý', 'Thời Gian (Năm)', 'KH Năm / Tháng']];
+        asset.components.forEach(c => {
+            const annualDep = (parseFloat(c.cost) - parseFloat(c.salvage||0)) / parseInt(c.life);
+            compRows.push([c.name, c.cost, c.salvage||0, c.life, annualDep]);
+        });
+        const wsComp = XLSX.utils.aoa_to_sheet([['CẤU PHẦN TÀI SẢN (IAS 16 Component Depreciation)'], ['Tài sản: ' + asset.name], [], ...compRows]);
+        wsComp['!cols'] = [{wch:30},{wch:18},{wch:18},{wch:14},{wch:20}];
+        XLSX.utils.book_append_sheet(wb, wsComp, 'Cau phan IAS16');
+    }
+
+    XLSX.writeFile(wb, `KH_${asset.name.slice(0,20).replace(/[\\\/\*\?\[\]:]/g,'_')}_${new Date().toISOString().slice(0,10)}.xlsx`);
+    showToast('Đã xuất Excel lịch trình khấu hao!', 'success');
+}
+
+// Export selected assets
+function exportSelectedToExcel() {
+    if (selectedAssetIds.size === 0) { showToast('Chưa chọn tài sản nào!', 'error'); return; }
+    const wb = XLSX.utils.book_new();
+    const selected = assets.filter(a => selectedAssetIds.has(a.id));
+    const headers = ['Mã TS', 'Tên', 'Chuẩn', 'Nguyên Giá', 'Thời Gian', 'Ngày BĐ', 'KH Lũy Kế', 'Còn Lại'];
+    const rows = selected.map(a => {
+        const cost = a.standard === 'IFRS' && a.components ? a.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(a.cost);
+        const { currentBookValue, accumDep } = calculateCurrentStatus(a);
+        return [a.id, a.name, a.standard||'VAS', cost, a.life, a.startDate, accumDep, currentBookValue];
+    });
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Tai san da chon');
+    XLSX.writeFile(wb, `TaiSan_DaChon_${new Date().toISOString().slice(0,10)}.xlsx`);
+    showToast(`Đã xuất ${selected.length} tài sản đã chọn!`, 'success');
+}
+
+// =============================================
+// EXPORT PDF — dùng html2canvas để giữ đúng font tiếng Việt
+// =============================================
+async function exportToPDF() {
+    if (assets.length === 0) { showToast('Không có dữ liệu để xuất!', 'error'); return; }
+    showToast('Đang tạo PDF, vui lòng chờ...', 'info');
+
+    // Tính metrics
+    let totalCost = 0, totalAccum = 0, totalRemaining = 0;
+    assets.forEach(a => {
+        const cost = a.standard==='IFRS'&&a.components ? a.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(a.cost);
+        totalCost += cost;
+        const { currentBookValue, accumDep } = calculateCurrentStatus(a);
+        totalAccum += accumDep;
+        totalRemaining += currentBookValue;
+    });
+
+    // Tạo HTML báo cáo hoàn chỉnh với đầy đủ tiếng Việt
+    const reportDate = new Date().toLocaleDateString('vi-VN', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const tableRows = assets.map((a, idx) => {
+        const cost = a.standard==='IFRS'&&a.components ? a.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(a.cost);
+        const { currentBookValue, accumDep, status } = calculateCurrentStatus(a);
+        const catLabel = (categoryMap[a.category]||categoryMap['OTHER']).label;
+        const life = a.life || (a.components ? Math.max(...a.components.map(c=>c.life)) : 0);
+        const statusLabel = status==='EXPIRED' ? 'Đã hết KH' : status==='WARNING' ? 'Sắp hết KH' : 'Đang KH';
+        const statusColor = status==='EXPIRED' ? '#ef4444' : status==='WARNING' ? '#f59e0b' : '#10b981';
+        const isIFRS = (a.standard==='IFRS');
+        const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+        return `
+        <tr style="background:${bg}">
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;color:#475569;font-family:monospace">${a.id}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;font-weight:600;color:#1e293b;max-width:200px">${a.name}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center">
+                <span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:${isIFRS?'#ede9fe':'#dcfce7'};color:${isIFRS?'#7c3aed':'#15803d'}">${a.standard||'VAS'}</span>
+            </td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;color:#64748b">${catLabel}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;text-align:right;font-weight:600;color:#0f172a;font-family:monospace">${formatVND(cost)}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;text-align:center;color:#64748b">${life} năm</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;text-align:center;color:#64748b;font-family:monospace">${a.startDate}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;text-align:right;color:#dc2626;font-family:monospace">${formatVND(accumDep)}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;font-size:10px;text-align:right;font-weight:700;color:#0369a1;font-family:monospace">${formatVND(currentBookValue)}</td>
+            <td style="padding:7px 8px;border-bottom:1px solid #e2e8f0;text-align:center">
+                <span style="font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px;background:${statusColor}20;color:${statusColor}">${statusLabel}</span>
+            </td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+    <div id="pdf-report" style="
+        width:1050px;
+        font-family:'Plus Jakarta Sans','Segoe UI',Arial,sans-serif;
+        background:#ffffff;
+        padding:32px 36px;
+        box-sizing:border-box;
+        color:#1e293b;
+    ">
+        <!-- Header -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:20px;border-bottom:2px solid #e2e8f0">
+            <div>
+                <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+                    <!-- PTSC POS Logo in PDF -->
+                    <img
+                        src="https://lms.ptscpos.com.vn/pluginfile.php/1/core_admin/logocompact/300x300/1780372098/PTSC%20POS%20logo%20c%C3%B3%20n%E1%BB%81n.jpg"
+                        alt="PTSC POS"
+                        style="height:52px;width:auto;border-radius:10px;object-fit:contain;"
+                        crossorigin="anonymous"
+                    >
+                    <div style="width:1px;height:40px;background:#e2e8f0"></div>
+                    <div>
+                        <h1 style="margin:0 0 4px 0;font-size:18px;font-weight:800;color:#0f172a;letter-spacing:-0.3px">BÁO CÁO QUẢN LÝ TÀI SẢN CỐ ĐỊNH</h1>
+                        <p style="margin:0 0 2px 0;font-size:11px;font-weight:700;color:#0f172a">CÔNG TY CỔ PHẦN VẬN HÀNH VÀ XÂY LẮP PTSC</p>
+                        <p style="margin:0 0 3px 0;font-size:10px;color:#64748b;font-style:italic">PTSC OFFSHORE SERVICES JSC</p>
+                        <p style="margin:0;font-size:10px;color:#94a3b8">Hệ Thống Tính Khấu Hao Tự Động Song Chuẩn VAS - IFRS PRO</p>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:11px;color:#94a3b8;margin-bottom:3px">Ngày xuất báo cáo</div>
+                <div style="font-size:14px;font-weight:700;color:#0f172a">${reportDate}</div>
+                <div style="margin-top:6px;font-size:10px;background:#f1f5f9;padding:3px 8px;border-radius:6px;color:#64748b">🔒 PTSC POS — Tài liệu nội bộ</div>
+            </div>
+        </div>
+
+        <!-- Metrics cards -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:24px">
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:14px 16px">
+                <div style="font-size:10px;color:#16a34a;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Tổng Số Tài Sản</div>
+                <div style="font-size:26px;font-weight:800;color:#0f172a">${assets.length}</div>
+                <div style="font-size:10px;color:#86efac;margin-top:2px">Đang được quản lý</div>
+            </div>
+            <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px 16px">
+                <div style="font-size:10px;color:#059669;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Tổng Nguyên Giá</div>
+                <div style="font-size:16px;font-weight:800;color:#065f46;font-family:monospace">${formatVND(totalCost)}</div>
+                <div style="font-size:10px;color:#6ee7b7;margin-top:2px">Tổng vốn đầu tư TSCĐ</div>
+            </div>
+            <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:14px 16px">
+                <div style="font-size:10px;color:#d97706;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Khấu Hao Lũy Kế</div>
+                <div style="font-size:16px;font-weight:800;color:#92400e;font-family:monospace">${formatVND(totalAccum)}</div>
+                <div style="font-size:10px;color:#fcd34d;margin-top:2px">${totalCost>0?Math.round(totalAccum/totalCost*100):0}% đã thu hồi</div>
+            </div>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:14px 16px">
+                <div style="font-size:10px;color:#2563eb;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Giá Trị Còn Lại</div>
+                <div style="font-size:16px;font-weight:800;color:#1e3a8a;font-family:monospace">${formatVND(totalRemaining)}</div>
+                <div style="font-size:10px;color:#93c5fd;margin-top:2px">Giá trị TSCĐ ròng</div>
+            </div>
+        </div>
+
+        <!-- Table title -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h2 style="margin:0;font-size:13px;font-weight:700;color:#374151;text-transform:uppercase;letter-spacing:0.5px">
+                Chi Tiết Danh Mục Tài Sản Cố Định
+            </h2>
+            <span style="font-size:10px;color:#94a3b8">${assets.length} tài sản · Xuất lúc ${new Date().toLocaleTimeString('vi-VN')}</span>
+        </div>
+
+        <!-- Main table -->
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden">
+            <thead>
+                <tr style="background:#0f172a">
+                    <th style="padding:10px 8px;text-align:left;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">MÃ TS</th>
+                    <th style="padding:10px 8px;text-align:left;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px">TÊN TÀI SẢN</th>
+                    <th style="padding:10px 8px;text-align:center;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px">CHUẨN</th>
+                    <th style="padding:10px 8px;text-align:left;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px">DANH MỤC</th>
+                    <th style="padding:10px 8px;text-align:right;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">NGUYÊN GIÁ</th>
+                    <th style="padding:10px 8px;text-align:center;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">TG (NĂM)</th>
+                    <th style="padding:10px 8px;text-align:center;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">NGÀY BĐ</th>
+                    <th style="padding:10px 8px;text-align:right;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">KH LŨY KẾ</th>
+                    <th style="padding:10px 8px;text-align:right;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">CÒN LẠI</th>
+                    <th style="padding:10px 8px;text-align:center;font-size:10px;font-weight:700;color:#10b981;letter-spacing:0.5px;white-space:nowrap">TRẠNG THÁI</th>
+                </tr>
+            </thead>
+            <tbody>${tableRows}</tbody>
+        </table>
+
+        <!-- Footer -->
+        <div style="margin-top:20px;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center">
+            <div>
+                <div style="font-size:10px;font-weight:700;color:#374151">CÔNG TY CỔ PHẦN VẬN HÀNH VÀ XÂY LẮP PTSC</div>
+                <div style="font-size:9px;color:#94a3b8;font-style:italic">PTSC OFFSHORE SERVICES JSC</div>
+                <div style="font-size:9px;color:#cbd5e1;margin-top:1px">© ${new Date().getFullYear()} — Hệ Thống Tính Khấu Hao VAS-IFRS PRO · Sáng kiến cải tiến R&D</div>
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:9px;color:#94a3b8">🔒 Tài liệu bảo mật nội bộ</div>
+                <div style="font-size:9px;color:#cbd5e1">Không phân phối ra bên ngoài</div>
+            </div>
+        </div>
+    </div>`;
+
+    // Tạo container ẩn, render HTML, rồi chụp bằng html2canvas
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;left:-9999px;top:0;z-index:-1;background:white';
+    container.innerHTML = html;
+    document.body.appendChild(container);
+
+    try {
+        const canvas = await html2canvas(container.querySelector('#pdf-report'), {
+            scale: 2,              // Độ phân giải 2x — sắc nét
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+            windowWidth: 1122,     // A4 landscape width tương ứng
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+
+        // Tính tỉ lệ fit vào A4 landscape
+        const pdfW = 297;  // mm A4 landscape width
+        const pdfH = 210;  // mm A4 landscape height
+        const imgW = canvas.width;
+        const imgH = canvas.height;
+        const ratio = pdfW / (imgW / 2 * 0.264583); // px → mm @ 96dpi
+        const finalH = (imgH / 2 * 0.264583) * ratio;
+
+        if (finalH <= pdfH) {
+            // Vừa 1 trang
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const scaledH = (imgH / imgW) * pdfW;
+            doc.addImage(imgData, 'PNG', 0, 0, pdfW, scaledH);
+            doc.save(`BaoCao_KhauHao_${new Date().toISOString().slice(0,10)}.pdf`);
+        } else {
+            // Nhiều trang — cắt theo chiều cao từng trang
+            const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageHeightPx = (pdfH / pdfW) * imgW; // chiều cao tương ứng 1 trang A4
+            let offsetY = 0;
+            let pageNum = 0;
+
+            while (offsetY < imgH) {
+                const sliceH = Math.min(pageHeightPx, imgH - offsetY);
+                const pageCanvas = document.createElement('canvas');
+                pageCanvas.width = imgW;
+                pageCanvas.height = sliceH;
+                const ctx = pageCanvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, imgW, sliceH);
+                ctx.drawImage(canvas, 0, -offsetY);
+                const pageImg = pageCanvas.toDataURL('image/png');
+                if (pageNum > 0) doc.addPage();
+                doc.addImage(pageImg, 'PNG', 0, 0, pdfW, (sliceH / imgW) * pdfW);
+                offsetY += sliceH;
+                pageNum++;
+            }
+            doc.save(`BaoCao_KhauHao_${new Date().toISOString().slice(0,10)}.pdf`);
+        }
+
+        showToast('Xuất PDF thành công — tiếng Việt đầy đủ!', 'success');
+    } catch(err) {
+        showToast('Lỗi xuất PDF: ' + err.message, 'error');
+        console.error(err);
+    } finally {
+        document.body.removeChild(container);
+    }
+}
+
+// =============================================
+// BULK SELECT
+// =============================================
+function toggleSelectAll(checked) {
+    const filtered = getFilteredAssets();
+    filtered.forEach(a => {
+        if (checked) selectedAssetIds.add(a.id);
+        else selectedAssetIds.delete(a.id);
+    });
+    renderAssets();
+    updateBulkExportBtn();
+}
+
+function toggleAssetSelect(id, checked) {
+    if (checked) selectedAssetIds.add(id);
+    else selectedAssetIds.delete(id);
+    updateBulkExportBtn();
+}
+
+function updateBulkExportBtn() {
+    const btn = document.getElementById('bulk-export-btn');
+    if (selectedAssetIds.size > 0) btn.classList.remove('hidden');
+    else btn.classList.add('hidden');
+}
+
+// =============================================
+// HELP MODAL
+// =============================================
+function toggleHelpModal(show) {
+    document.getElementById('help-modal').classList[show ? 'remove' : 'add']('hidden');
+}
+
+// =============================================
+// TAB SWITCHING
+// =============================================
+function switchStandardTab(tabId) {
+    activeStandardTab = tabId;
+    const btns = { VAS: 'tab-btn-vas', IFRS: 'tab-btn-ifrs', RECONCILE: 'tab-btn-reconcile' };
+    Object.keys(btns).forEach(k => {
+        document.getElementById(btns[k]).className = 'tab-glass flex-1 py-3 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200';
+    });
+    const searchPanel = document.getElementById('search-filter-panel');
+    const mainCard = document.getElementById('main-asset-card');
+    const reconcileWs = document.getElementById('reconciliation-workspace');
+    if (tabId === 'VAS') {
+        document.getElementById('tab-btn-vas').className = 'flex-1 py-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20';
+        document.getElementById('asset-list-title').innerText = 'DANH SÁCH TÀI SẢN VAS';
+        searchPanel.classList.remove('hidden'); mainCard.classList.remove('hidden'); reconcileWs.classList.add('hidden');
+        refreshSystem();
+    } else if (tabId === 'IFRS') {
+        document.getElementById('tab-btn-ifrs').className = 'flex-1 py-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 text-indigo-400 bg-indigo-500/10 border border-indigo-500/20';
+        document.getElementById('asset-list-title').innerText = 'DANH SÁCH TÀI SẢN IFRS';
+        searchPanel.classList.remove('hidden'); mainCard.classList.remove('hidden'); reconcileWs.classList.add('hidden');
+        refreshSystem();
+    } else {
+        document.getElementById('tab-btn-reconcile').className = 'flex-1 py-3 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 text-cyan-400 bg-cyan-500/10 border border-cyan-500/20';
+        searchPanel.classList.add('hidden'); mainCard.classList.add('hidden'); reconcileWs.classList.remove('hidden');
+        populateReconciliationAssets();
+    }
+}
+
+function openAddAssetForCurrentTab() {
+    toggleAssetModal(true);
+    const std = document.getElementById('form-standard');
+    std.value = activeStandardTab === 'RECONCILE' ? 'VAS' : activeStandardTab;
+    toggleFormStandardFields();
+}
+
+// =============================================
+// RECONCILIATION
+// =============================================
+function populateReconciliationAssets() {
+    const select = document.getElementById('reconcile-asset-select');
+    select.innerHTML = '';
+    if (assets.length === 0) {
+        select.innerHTML = '<option value="">-- Chưa có tài sản --</option>';
+        resetReconcileWorkspace();
+        return;
+    }
+    assets.forEach(a => {
+        select.innerHTML += `<option value="${a.id}">${a.name} [${a.standard||'VAS'}]</option>`;
+    });
+    runReconciliationAnalysis();
+}
+
+function resetReconcileWorkspace() {
+    document.getElementById('reconcile-vas-accum').innerText = '0đ';
+    document.getElementById('reconcile-ifrs-accum').innerText = '0đ';
+    document.getElementById('reconcile-diff').innerText = '0đ';
+    document.getElementById('reconcile-guidance-text').innerText = 'Vui lòng nạp dữ liệu tài sản để bắt đầu.';
+    resetAnalyticsPanel();
+}
+
+function runReconciliationAnalysis() {
+    const assetId = document.getElementById('reconcile-asset-select').value;
+    const asset = assets.find(a => a.id === assetId);
+    if (!asset) { resetReconcileWorkspace(); return; }
+
+    const panel = document.getElementById('analytics-panel');
+    panel.classList.remove('opacity-50', 'pointer-events-none');
+    const catMeta = categoryMap[asset.category] || categoryMap['OTHER'];
+    document.getElementById('selected-asset-cat').innerText = catMeta.label;
+    document.getElementById('selected-asset-standard').innerText = 'Đang Đối Chiếu';
+    document.getElementById('selected-asset-standard').className = 'px-2 py-0.5 bg-cyan-500/20 text-cyan-400 rounded font-mono text-[9px] font-bold uppercase';
+    document.getElementById('selected-asset-name').innerText = asset.name;
+    document.getElementById('selected-asset-code').innerText = `Mã TSCĐ: ${asset.id}`;
+    document.getElementById('selected-asset-status').className = 'hidden';
+    document.getElementById('component-breakdown-panel').classList.add('hidden');
+    document.getElementById('impairment-adjustment-panel').classList.add('hidden');
+
+    let vasCost = 0, vasSalvage = 0, vasLife = 0;
+    if (asset.standard === 'IFRS' && asset.components) {
+        vasCost = asset.components.reduce((s,c)=>s+parseFloat(c.cost),0);
+        vasSalvage = asset.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0);
+        vasLife = Math.max(...asset.components.map(c=>parseInt(c.life)));
+    } else {
+        vasCost = parseFloat(asset.cost); vasSalvage = parseFloat(asset.salvage||0); vasLife = parseInt(asset.life);
+    }
+
+    const mockVAS = { cost: vasCost, salvage: vasSalvage, life: vasLife, startDate: asset.startDate, method: asset.method, standard: 'VAS' };
+    const vasSchedule = generateDepreciationSchedule(mockVAS);
+
+    let mockIFRS;
+    if (asset.standard === 'VAS') {
+        mockIFRS = { startDate: asset.startDate, method: asset.method, standard: 'IFRS',
+            components: [
+                { name: 'Cấu phần lõi (60%)', cost: Math.round(vasCost*0.6), life: vasLife, salvage: Math.round(vasSalvage*0.6) },
+                { name: 'Bộ phận phụ trợ (30%)', cost: Math.round(vasCost*0.3), life: Math.max(1,Math.round(vasLife*0.6)), salvage: Math.round(vasSalvage*0.3) },
+                { name: 'Phần còn lại (10%)', cost: Math.round(vasCost*0.1), life: Math.max(1,Math.round(vasLife*0.4)), salvage: Math.round(vasSalvage*0.1) }
+            ], impairments: [] };
+    } else { mockIFRS = asset; }
+    const ifrsSchedule = generateDepreciationSchedule(mockIFRS);
+
+    const today = new Date();
+    const startDate = new Date(asset.startDate);
+    let monthsDepr = today > startDate ? (today.getFullYear()-startDate.getFullYear())*12+(today.getMonth()-startDate.getMonth()) : 0;
+    const totalMonths = vasLife * 12;
+    let curVAS = 0, curIFRS = 0;
+
+    if (monthsDepr >= totalMonths) {
+        curVAS = vasCost - vasSalvage; curIFRS = vasCost - vasSalvage;
+    } else if (monthsDepr > 0) {
+        const yi = Math.floor(monthsDepr/12), mo = monthsDepr%12;
+        if (yi < vasSchedule.length) { const prev = yi>0?vasSchedule[yi-1].accumulated:0; curVAS = prev+(vasSchedule[yi].expense/12*mo); }
+        if (yi < ifrsSchedule.length) { const prev = yi>0?ifrsSchedule[yi-1].accumulated:0; curIFRS = prev+(ifrsSchedule[yi].expense/12*mo); }
+    }
+    if (mockIFRS.impairments?.length > 0) {
+        mockIFRS.impairments.forEach(imp => { if (today >= new Date(imp.date)) curIFRS += parseFloat(imp.value); });
+    }
+
+    const diff = curVAS - curIFRS;
+    document.getElementById('reconcile-vas-accum').innerText = formatVND(curVAS);
+    document.getElementById('reconcile-ifrs-accum').innerText = formatVND(curIFRS);
+    const diffEl = document.getElementById('reconcile-diff');
+    const diffLbl = document.getElementById('reconcile-diff-lbl');
+    diffEl.innerText = formatVND(Math.abs(diff));
+    if (diff > 0) { diffEl.className = 'text-base font-bold mt-1 font-mono text-cyan-400'; diffLbl.innerText = 'VAS trích nhiều hơn'; }
+    else if (diff < 0) { diffEl.className = 'text-base font-bold mt-1 font-mono text-rose-400'; diffLbl.innerText = 'IFRS trích nhiều hơn'; }
+    else { diffEl.className = 'text-base font-bold mt-1 font-mono text-slate-400'; diffLbl.innerText = 'Cân bằng tuyệt đối'; }
+
+    const diffStr = formatVND(Math.abs(diff));
+    let guidance = '';
+    if (diff > 0) {
+        guidance = `VAS trích nhiều hơn IFRS: ${diffStr}\n\nBút toán điều chỉnh chuyển đổi:\n• NỢ TK 214 (Khấu hao lũy kế): ${diffStr}\n• CÓ TK 421 (Lợi nhuận giữ lại): ${diffStr}`;
+    } else if (diff < 0) {
+        guidance = `IFRS trích nhiều hơn VAS: ${diffStr}\n\nBút toán điều chỉnh chuyển đổi:\n• NỢ TK 421 (Lợi nhuận giữ lại): ${diffStr}\n• CÓ TK 214 (Khấu hao lũy kế): ${diffStr}`;
+    } else {
+        guidance = 'Không có chênh lệch. Không cần bút toán điều chỉnh IFRS 1.';
+    }
+    document.getElementById('reconcile-guidance-text').innerText = guidance;
+
+    // Update ledger
+    const ledger = document.getElementById('detail-ledger-body');
+    ledger.innerHTML = '';
+    const maxLen = Math.max(vasSchedule.length, ifrsSchedule.length);
+    for (let i = 0; i < maxLen; i++) {
+        const y = i+1, cy = startDate.getFullYear()+i;
+        const vR = vasSchedule[i]||{expense:0,ending:vasSalvage};
+        const iR = ifrsSchedule[i]||{expense:0,ending:vasSalvage};
+        const nd = vR.expense - iR.expense;
+        ledger.innerHTML += `<tr class="hover:bg-slate-900/40 text-[11px]">
+            <td class="py-2 px-3">Năm ${y} (${cy})</td>
+            <td class="py-2 px-3 text-right text-emerald-400 font-mono">${formatVND(vR.expense)}</td>
+            <td class="py-2 px-3 text-right text-indigo-400 font-mono">${formatVND(iR.expense)}</td>
+            <td class="py-2 px-3 text-right font-mono ${nd>=0?'text-cyan-400':'text-rose-400'}">${nd>=0?'+':''}${formatVND(nd)}</td>
+        </tr>`;
+    }
+    document.getElementById('detail-cost').innerText = formatVND(vasCost);
+    document.getElementById('detail-salvage').innerText = formatVND(vasSalvage);
+    const slr = document.getElementById('sim-life-range');
+    slr.value = vasLife;
+    document.getElementById('sim-life-val').innerText = `${vasLife} năm`;
+    const sp = Math.round((vasSalvage/vasCost)*100)||0;
+    document.getElementById('sim-salvage-range').value = sp;
+    document.getElementById('sim-salvage-val').innerText = `${formatVND(vasSalvage)} (${sp}%)`;
+    renderComparisonChart(vasSchedule, ifrsSchedule, vasCost, vasSalvage);
+}
+
+function renderComparisonChart(vasSchedule, ifrsSchedule, cost, salvage) {
+    const ctx = document.getElementById('depreciationChart').getContext('2d');
+    const labels = ['Bắt đầu', ...vasSchedule.map(s=>`Năm ${s.year}`)];
+    const vasVals = [cost, ...vasSchedule.map(s=>s.ending)];
+    const ifrsVals = [cost, ...ifrsSchedule.map(s=>s.ending)];
+    if (activeChart) activeChart.destroy();
+    activeChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [
+            { label: 'VAS (Nguyên khối)', data: vasVals, borderColor: '#10b981', borderWidth: 2, backgroundColor: 'rgba(16,185,129,0.03)', fill: true, tension: 0.3 },
+            { label: 'IFRS (Component)', data: ifrsVals, borderColor: '#818cf8', borderWidth: 2, backgroundColor: 'rgba(129,140,248,0.03)', fill: true, tension: 0.3 }
+        ]},
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { size: 10, family: 'Plus Jakarta Sans' } } } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: v => v>=1e6?(v/1e6)+'Tr':v } }
+            }
+        }
+    });
+}
+
+// =============================================
+// FORM TOGGLES
+// =============================================
+function toggleFormStandardFields() {
+    const std = document.getElementById('form-standard').value;
+    document.getElementById('standard-asset-inputs').classList.toggle('hidden', std==='IFRS');
+    document.getElementById('ifrs-component-inputs').classList.toggle('hidden', std!=='IFRS');
+    if (std === 'IFRS' && document.getElementById('component-container').children.length === 0) addComponentRow();
+}
+
+function addComponentRow(name='', cost='', life='', salvage='') {
+    const container = document.getElementById('component-container');
+    const rowId = 'comp-' + Date.now() + Math.random().toString(36).substr(2,4);
+    const div = document.createElement('div');
+    div.id = rowId;
+    div.className = 'grid grid-cols-12 gap-1.5 bg-slate-900/50 p-2 rounded-xl border border-slate-800 items-center component-input-row';
+    div.innerHTML = `
+        <div class="col-span-4"><input type="text" class="comp-name bg-slate-950 border border-slate-800 text-[11px] rounded-lg p-2 text-white w-full" value="${name}" placeholder="Tên bộ phận" required></div>
+        <div class="col-span-3"><input type="number" class="comp-cost bg-slate-950 border border-slate-800 text-[11px] rounded-lg p-2 text-white w-full font-mono" value="${cost}" placeholder="Nguyên giá" required min="0"></div>
+        <div class="col-span-2"><input type="number" class="comp-life bg-slate-950 border border-slate-800 text-[11px] rounded-lg p-2 text-white w-full font-mono" value="${life}" placeholder="Năm" required min="1"></div>
+        <div class="col-span-2"><input type="number" class="comp-salvage bg-slate-950 border border-slate-800 text-[11px] rounded-lg p-2 text-white w-full font-mono" value="${salvage}" placeholder="Thanh lý"></div>
+        <div class="col-span-1 text-center"><button type="button" onclick="removeComponentRow('${rowId}')" class="text-rose-400 hover:text-rose-300 font-bold text-xs px-1">✕</button></div>
+    `;
+    container.appendChild(div);
+}
+
+function removeComponentRow(rowId) {
+    const container = document.getElementById('component-container');
+    if (container.children.length > 1) document.getElementById(rowId).remove();
+    else showToast('Tài sản IFRS cần ít nhất 1 cấu phần!', 'error');
+}
+
+// =============================================
+// ASSET CRUD
+// =============================================
+function toggleAssetModal(show, assetId = null) {
+    const modal = document.getElementById('asset-modal');
+    document.getElementById('component-container').innerHTML = '';
+    if (show) {
+        document.getElementById('asset-form').reset();
+        document.getElementById('asset-id').value = '';
+        document.getElementById('form-standard').value = activeStandardTab === 'RECONCILE' ? 'VAS' : activeStandardTab;
+        toggleFormStandardFields();
+        document.getElementById('modal-title').innerText = 'Khai báo tài sản mới';
+        if (assetId) {
+            const a = assets.find(x => x.id === assetId);
+            if (a) {
+                document.getElementById('asset-id').value = a.id;
+                document.getElementById('form-name').value = a.name;
+                document.getElementById('form-category').value = a.category;
+                document.getElementById('form-standard').value = a.standard || 'VAS';
+                document.querySelector(`input[name="form-method"][value="${a.method}"]`).checked = true;
+                toggleFormStandardFields();
+                if (a.standard === 'IFRS' && a.components) {
+                    a.components.forEach(c => addComponentRow(c.name, c.cost, c.life, c.salvage));
+                    document.getElementById('form-start-date-ifrs').value = a.startDate;
+                } else {
+                    document.getElementById('form-cost').value = a.cost;
+                    document.getElementById('form-salvage').value = a.salvage;
+                    document.getElementById('form-life').value = a.life;
+                    document.getElementById('form-start-date').value = a.startDate;
+                }
+                document.getElementById('modal-title').innerText = 'Cập nhật thông tin tài sản';
+            }
+        }
+        modal.classList.remove('hidden');
+    } else {
+        modal.classList.add('hidden');
+    }
+}
+
+function saveAsset(event) {
+    event.preventDefault();
+    const idInput = document.getElementById('asset-id').value;
+    const name = document.getElementById('form-name').value;
+    const category = document.getElementById('form-category').value;
+    const standard = document.getElementById('form-standard').value;
+    const method = document.querySelector('input[name="form-method"]:checked').value;
+
+    let ua = { id: idInput || `AST-${new Date().getFullYear()}-${Math.floor(1000+Math.random()*9000)}`, name, category, standard, method };
+
+    if (standard === 'IFRS') {
+        const rows = document.querySelectorAll('.component-input-row');
+        const comps = [];
+        rows.forEach(row => {
+            comps.push({
+                name: row.querySelector('.comp-name').value,
+                cost: parseFloat(row.querySelector('.comp-cost').value)||0,
+                life: parseInt(row.querySelector('.comp-life').value)||1,
+                salvage: parseFloat(row.querySelector('.comp-salvage').value)||0
+            });
+        });
+        if (comps.length === 0) { showToast('Cần ít nhất 1 cấu phần!', 'error'); return; }
+        ua.components = comps;
+        ua.cost = comps.reduce((s,c)=>s+c.cost,0);
+        ua.salvage = comps.reduce((s,c)=>s+c.salvage,0);
+        ua.life = Math.max(...comps.map(c=>c.life));
+        ua.startDate = document.getElementById('form-start-date-ifrs').value;
+        ua.impairments = idInput ? (assets.find(a=>a.id===idInput)?.impairments||[]) : [];
+    } else {
+        const cost = parseFloat(document.getElementById('form-cost').value)||0;
+        const salvage = parseFloat(document.getElementById('form-salvage').value)||0;
+        const life = parseInt(document.getElementById('form-life').value)||1;
+        if (cost <= salvage) { showToast('Nguyên giá phải lớn hơn giá trị thanh lý!', 'error'); return; }
+        ua.cost = cost; ua.salvage = salvage; ua.life = life;
+        ua.startDate = document.getElementById('form-start-date').value;
+    }
+    if (!ua.startDate) { showToast('Vui lòng nhập ngày bắt đầu!', 'error'); return; }
+
+    if (idInput) {
+        const idx = assets.findIndex(a=>a.id===idInput);
+        if (idx !== -1) { assets[idx] = ua; showToast('Cập nhật tài sản thành công', 'success'); }
+    } else {
+        assets.push(ua); selectedAssetId = ua.id;
+        showToast('Thêm tài sản thành công', 'success');
+    }
+
+    saveToLocalStorage();
+    toggleAssetModal(false);
+    if (activeStandardTab === 'RECONCILE') populateReconciliationAssets();
+    else refreshSystem();
+}
+
+function editAsset(id) { toggleAssetModal(true, id); }
+
+async function confirmDeleteAsset(id) {
+    const asset = assets.find(a=>a.id===id);
+    if (!asset) return;
+    const ok = await showConfirm('Xóa tài sản', `Xóa "${asset.name}"? Thao tác không thể hoàn tác.`);
+    if (ok) {
+        assets = assets.filter(a=>a.id!==id);
+        if (selectedAssetId===id) selectedAssetId = null;
+        selectedAssetIds.delete(id);
+        saveToLocalStorage();
+        if (activeStandardTab==='RECONCILE') populateReconciliationAssets();
+        else refreshSystem();
+        showToast('Đã xóa tài sản!', 'success');
+    }
+}
+
+async function confirmClearAllAssets() {
+    const ok = await showConfirm('Xóa toàn bộ tài sản', 'Xóa sạch toàn bộ danh mục? Không thể hoàn tác!');
+    if (ok) {
+        assets = []; selectedAssetId = null; selectedAssetIds.clear();
+        saveToLocalStorage();
+        if (activeStandardTab==='RECONCILE') populateReconciliationAssets();
+        else refreshSystem();
+        showToast('Đã xóa toàn bộ dữ liệu!', 'success');
+    }
+}
+
+// =============================================
+// IMPAIRMENT
+// =============================================
+function applyImpairment() {
+    const asset = assets.find(a=>a.id===selectedAssetId);
+    if (!asset || asset.standard!=='IFRS') return;
+    const val = parseFloat(document.getElementById('impairment-value-input').value);
+    if (isNaN(val)||val<=0) { showToast('Số tiền tổn thất không hợp lệ!', 'error'); return; }
+    if (!asset.impairments) asset.impairments = [];
+    asset.impairments.push({ date: new Date().toISOString().slice(0,10), value: val });
+    saveToLocalStorage();
+    document.getElementById('impairment-value-input').value = '';
+    showToast('Đã ghi nhận tổn thất IAS 36!', 'success');
+    refreshSystem();
+}
+
+// =============================================
+// RENDER ASSETS
+// =============================================
+function getFilteredAssets() {
+    const searchVal = document.getElementById('asset-search')?.value.toLowerCase() || '';
+    const filterVal = document.getElementById('asset-category-filter')?.value || 'ALL';
+    return assets.filter(a => {
+        const matchTab = (a.standard||'VAS') === activeStandardTab;
+        const matchSearch = a.name.toLowerCase().includes(searchVal) || a.id.toLowerCase().includes(searchVal);
+        const matchCat = filterVal==='ALL' || a.category===filterVal;
+        return matchTab && matchSearch && matchCat;
+    });
+}
+
+function renderAssets() {
+    const tbody = document.getElementById('asset-table-body');
+    const emptyState = document.getElementById('empty-state');
+    const dropZone = document.getElementById('excel-drop-zone');
+    tbody.innerHTML = '';
+    const filtered = getFilteredAssets();
+    document.getElementById('asset-badge-count').innerText = filtered.length;
+    if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        if (assets.length === 0) dropZone.classList.remove('hidden');
+        else dropZone.classList.add('hidden');
+        return;
+    }
+    emptyState.classList.add('hidden');
+    dropZone.classList.add('hidden');
+
+    const allSelected = filtered.length > 0 && filtered.every(a => selectedAssetIds.has(a.id));
+    document.getElementById('select-all-cb').checked = allSelected;
+
+    filtered.forEach(a => {
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-id', a.id);
+        tr.className = `cursor-pointer border-l-2 transition-all duration-150 hover:bg-slate-900/40 ${selectedAssetId===a.id?'bg-brand-500/5 border-brand-500':'border-transparent'}`;
+        tr.onclick = () => viewAssetDetails(a.id);
+        const catMeta = categoryMap[a.category]||categoryMap['OTHER'];
+        const { currentBookValue, status } = calculateCurrentStatus(a);
+        const statusBadge = status==='EXPIRED'
+            ? `<span class="px-1.5 py-0.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[9px] font-bold rounded">HẾT</span>`
+            : status==='WARNING'
+            ? `<span class="px-1.5 py-0.5 bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px] font-bold rounded">SẮP</span>`
+            : `<span class="px-1.5 py-0.5 bg-brand-500/10 text-brand-400 border border-brand-500/20 text-[9px] font-bold rounded">KH</span>`;
+        const displayCost = a.standard==='IFRS'&&a.components ? a.components.reduce((s,c)=>s+parseFloat(c.cost),0) : parseFloat(a.cost);
+        const isIFRS = a.standard==='IFRS';
+        tr.innerHTML = `
+            <td class="py-3 px-3" onclick="event.stopPropagation()">
+                <input type="checkbox" class="accent-brand-500 w-3 h-3" ${selectedAssetIds.has(a.id)?'checked':''} onchange="toggleAssetSelect('${a.id}', this.checked)">
+            </td>
+            <td class="py-3 px-3 min-w-[160px]">
+                <div class="font-semibold text-slate-100 text-xs line-clamp-1">${a.name}</div>
+                <div class="text-[10px] font-mono text-slate-500 mt-0.5">${a.id}</div>
+            </td>
+            <td class="py-3 px-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isIFRS?'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20':'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'}">${a.standard||'VAS'}</span>
+            </td>
+            <td class="py-3 px-3">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-medium border ${catMeta.color} block text-center truncate max-w-[90px]">${catMeta.label}</span>
+            </td>
+            <td class="py-3 px-3 text-right font-mono text-slate-300 text-xs font-semibold">${formatVND(displayCost)}</td>
+            <td class="py-3 px-3 text-right font-mono text-brand-400 text-xs font-semibold">${formatVND(currentBookValue)}</td>
+            <td class="py-3 px-3 text-center">${statusBadge}</td>
+            <td class="py-3 px-3 text-center no-print" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-center gap-1">
+                    <button onclick="editAsset('${a.id}')" class="p-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white rounded transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+                    </button>
+                    <button onclick="confirmDeleteAsset('${a.id}')" class="p-1.5 bg-slate-900 hover:bg-rose-950/40 text-slate-500 hover:text-rose-400 rounded transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// =============================================
+// ASSET DETAILS PANEL
+// =============================================
+function viewAssetDetails(id) {
+    const asset = assets.find(a=>a.id===id);
+    if (!asset) return;
+    selectedAssetId = id;
+
+    document.querySelectorAll('#asset-table-body tr').forEach(row => {
+        const rid = row.getAttribute('data-id');
+        row.className = rid===id
+            ? 'cursor-pointer border-l-2 transition-all duration-150 bg-brand-500/5 border-brand-500'
+            : 'cursor-pointer border-l-2 transition-all duration-150 border-transparent hover:bg-slate-900/40';
+    });
+
+    const panel = document.getElementById('analytics-panel');
+    panel.classList.remove('opacity-50', 'pointer-events-none');
+
+    const catMeta = categoryMap[asset.category]||categoryMap['OTHER'];
+    document.getElementById('selected-asset-cat').innerText = catMeta.label;
+    const stdEl = document.getElementById('selected-asset-standard');
+    stdEl.innerText = asset.standard||'VAS';
+    stdEl.className = asset.standard==='IFRS'
+        ? 'px-2 py-0.5 bg-indigo-500/20 text-indigo-400 rounded font-mono text-[9px] font-bold uppercase'
+        : 'px-2 py-0.5 bg-emerald-500/20 text-emerald-400 rounded font-mono text-[9px] font-bold uppercase';
+    document.getElementById('selected-asset-name').innerText = asset.name;
+    document.getElementById('selected-asset-code').innerText = `Mã TSCĐ: ${asset.id}`;
+
+    const { currentBookValue, status } = calculateCurrentStatus(asset);
+    const sb = document.getElementById('selected-asset-status');
+    sb.className = 'px-2.5 py-1 text-[10px] font-bold rounded-full inline-block';
+    if (status==='EXPIRED') { sb.innerText='ĐÃ HẾT KH'; sb.classList.add('bg-rose-500/10','text-rose-400','border','border-rose-500/20'); }
+    else if (status==='WARNING') { sb.innerText='SẮP HẾT'; sb.classList.add('bg-amber-500/10','text-amber-400','border','border-amber-500/20'); }
+    else { sb.innerText='ĐANG KH'; sb.classList.add('bg-brand-500/10','text-brand-400','border','border-brand-500/20'); }
+
+    const displayCost = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.cost),0):parseFloat(asset.cost);
+    const displaySalvage = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0):parseFloat(asset.salvage||0);
+    document.getElementById('detail-cost').innerText = formatVND(displayCost);
+    document.getElementById('detail-salvage').innerText = formatVND(displaySalvage);
+
+    // Components
+    const cpPanel = document.getElementById('component-breakdown-panel');
+    const cpList = document.getElementById('component-breakdown-list');
+    if (asset.standard==='IFRS'&&asset.components) {
+        cpPanel.classList.remove('hidden');
+        cpList.innerHTML = asset.components.map(c => `
+            <div class="flex justify-between items-center text-[11px] bg-slate-950/40 p-2 rounded border border-slate-800/60">
+                <span class="text-slate-300 font-semibold">${c.name}</span>
+                <div class="text-right font-mono">
+                    <span class="text-slate-200">${formatVND(c.cost)}</span>
+                    <span class="text-slate-500 text-[9px] block">${c.life} năm</span>
+                </div>
+            </div>
+        `).join('');
+    } else { cpPanel.classList.add('hidden'); }
+
+    // Impairment
+    const impPanel = document.getElementById('impairment-adjustment-panel');
+    const impList = document.getElementById('impairment-history-list');
+    if (asset.standard==='IFRS') {
+        impPanel.classList.remove('hidden');
+        impList.innerHTML = asset.impairments?.length > 0
+            ? asset.impairments.map(imp => `<div class="flex justify-between py-1 border-b border-slate-900/60"><span>${imp.date}</span><span class="text-rose-400 font-mono font-bold">-${formatVND(imp.value)}</span></div>`).join('')
+            : '<span class="text-[9px] italic text-slate-500">Chưa ghi nhận tổn thất IAS 36</span>';
+    } else { impPanel.classList.add('hidden'); }
+
+    // Sandbox
+    const maxLife = asset.standard==='IFRS'&&asset.components?Math.max(...asset.components.map(c=>parseInt(c.life))):parseInt(asset.life);
+    document.getElementById('sim-life-range').value = maxLife;
+    document.getElementById('sim-life-val').innerText = `${maxLife} năm`;
+    const sp = Math.round((displaySalvage/displayCost)*100)||0;
+    document.getElementById('sim-salvage-range').value = sp;
+    document.getElementById('sim-salvage-val').innerText = `${formatVND(displaySalvage)} (${sp}%)`;
+    runSandboxSimulation();
+}
+
+function runSandboxSimulation() {
+    if (activeStandardTab==='RECONCILE') { runReconciliationAnalysis(); return; }
+    const asset = assets.find(a=>a.id===selectedAssetId);
+    if (!asset) return;
+    const simLife = parseInt(document.getElementById('sim-life-range').value);
+    const simSP = parseInt(document.getElementById('sim-salvage-range').value);
+    const displayCost = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.cost),0):parseFloat(asset.cost);
+    const simSalvage = Math.round(displayCost*simSP/100);
+    document.getElementById('sim-life-val').innerText = `${simLife} năm`;
+    document.getElementById('sim-salvage-val').innerText = `${formatVND(simSalvage)} (${simSP}%)`;
+
+    const schedule = generateDepreciationSchedule(asset, simLife, simSP);
+    if (schedule.length > 0) {
+        const firstYear = schedule[0].expense;
+        const purchaseDate = new Date(asset.startDate);
+        const activeMonths = 12 - purchaseDate.getMonth();
+        document.getElementById('detail-first-month').innerText = formatVND(firstYear/(activeMonths||1));
+        document.getElementById('detail-regular-month').innerText = formatVND(schedule.length>1?schedule[1].expense/12:firstYear/12);
+    }
+
+    const ledger = document.getElementById('detail-ledger-body');
+    ledger.innerHTML = schedule.map(s => `
+        <tr class="hover:bg-slate-900/40">
+            <td class="py-2 px-3 text-[11px]">Năm ${s.year} (${s.calendarYear})</td>
+            <td class="py-2 px-3 text-right font-mono text-[11px]">${formatVND(s.expense)}</td>
+            <td class="py-2 px-3 text-right font-mono text-slate-400 text-[11px]">${formatVND(s.accumulated)}</td>
+            <td class="py-2 px-3 text-right font-mono text-brand-400 text-[11px]">${formatVND(s.ending)}</td>
+        </tr>
+    `).join('');
+
+    renderDepreciationChart(schedule, asset);
+}
+
+function renderDepreciationChart(schedule, asset) {
+    const ctx = document.getElementById('depreciationChart').getContext('2d');
+    const displayCost = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.cost),0):parseFloat(asset.cost);
+    const labels = ['Bắt đầu', ...schedule.map(s=>`Năm ${s.year}`)];
+    const bookVals = [displayCost, ...schedule.map(s=>s.ending)];
+    const expenses = [0, ...schedule.map(s=>s.expense)];
+    if (activeChart) activeChart.destroy();
+    activeChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets: [
+            { label: 'Giá Trị Còn Lại', data: bookVals, borderColor: asset.standard==='IFRS'?'#818cf8':'#10b981', borderWidth: 2, backgroundColor: asset.standard==='IFRS'?'rgba(129,140,248,0.05)':'rgba(16,185,129,0.05)', fill: true, tension: 0.3, yAxisID: 'y' },
+            { label: 'KH Theo Năm', data: expenses, type: 'bar', backgroundColor: 'rgba(56,189,248,0.2)', borderColor: 'rgba(56,189,248,0.7)', borderWidth: 1, yAxisID: 'y1' }
+        ]},
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: true, position: 'top', labels: { color: '#94a3b8', font: { size: 10, family: 'Plus Jakarta Sans' } } } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+                y: { type: 'linear', display: true, position: 'left', grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#94a3b8', font: { size: 9 }, callback: v=>v>=1e6?(v/1e6)+'Tr':v } },
+                y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#38bdf8', font: { size: 9 }, callback: v=>v>=1e6?(v/1e6)+'Tr':v } }
+            }
+        }
+    });
+}
+
+// =============================================
+// DEPRECIATION ENGINE
+// =============================================
+function calculateCurrentStatus(asset) {
+    const startDate = new Date(asset.startDate);
+    const today = new Date();
+    const schedules = generateDepreciationSchedule(asset);
+    const maxLife = asset.standard==='IFRS'&&asset.components?Math.max(...asset.components.map(c=>parseInt(c.life))):parseInt(asset.life);
+    const totalCost = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.cost),0):parseFloat(asset.cost);
+    const totalSalvage = asset.standard==='IFRS'&&asset.components?asset.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0):parseFloat(asset.salvage||0);
+    let monthsDepr = today > startDate ? (today.getFullYear()-startDate.getFullYear())*12+(today.getMonth()-startDate.getMonth()) : 0;
+    const totalMonths = maxLife * 12;
+    let bookVal = totalCost, accumDep = 0;
+    if (monthsDepr >= totalMonths) { bookVal = totalSalvage; accumDep = totalCost - totalSalvage; }
+    else if (monthsDepr > 0) {
+        const yi = Math.floor(monthsDepr/12), mo = monthsDepr%12;
+        if (yi < schedules.length) {
+            const prev = yi>0?schedules[yi-1].accumulated:0;
+            accumDep = prev + (schedules[yi].expense/12*mo);
+            bookVal = totalCost - accumDep;
+        } else { bookVal = totalSalvage; accumDep = totalCost-totalSalvage; }
+    }
+    if (asset.standard==='IFRS'&&asset.impairments?.length>0) {
+        asset.impairments.forEach(imp => { if (today>=new Date(imp.date)) bookVal -= parseFloat(imp.value); });
+    }
+    if (bookVal < totalSalvage) bookVal = totalSalvage;
+    accumDep = totalCost - bookVal;
+    const remaining = totalMonths - monthsDepr;
+    const ratio = (bookVal-totalSalvage) / (totalCost-totalSalvage||1);
+    let status = 'HEALTHY';
+    if (bookVal <= totalSalvage || remaining <= 0) status = 'EXPIRED';
+    else if (remaining <= 6 || ratio <= 0.1) status = 'WARNING';
+    return { currentBookValue: bookVal, accumDep, status };
+}
+
+function generateDepreciationSchedule(asset, overrideLife=null, overrideSalvagePct=null) {
+    const startDate = new Date(asset.startDate);
+    if (asset.standard==='IFRS'&&asset.components) {
+        const maxLife = overrideLife || Math.max(...asset.components.map(c=>parseInt(c.life)));
+        const totalCostBase = asset.components.reduce((s,c)=>s+parseFloat(c.cost),0);
+        const totalSalvBase = asset.components.reduce((s,c)=>s+parseFloat(c.salvage||0),0);
+        const simSalvTotal = overrideSalvagePct!==null ? Math.round(totalCostBase*overrideSalvagePct/100) : totalSalvBase;
+
+        const compSchedules = asset.components.map(comp => {
+            const cLife = overrideLife ? Math.max(1,Math.round((parseInt(comp.life)/Math.max(...asset.components.map(c=>parseInt(c.life))))*overrideLife)) : parseInt(comp.life);
+            const cSalv = overrideSalvagePct!==null ? Math.round((parseFloat(comp.cost)/totalCostBase)*simSalvTotal) : parseFloat(comp.salvage||0);
+            return generateStandardSchedule(parseFloat(comp.cost), cSalv, cLife, asset.method||'straight_line', startDate);
+        });
+
+        const consolidated = [];
+        for (let y=1; y<=maxLife; y++) {
+            let beginning=0, expense=0, accumulated=0, ending=0;
+            compSchedules.forEach(sch => {
+                const row = sch.find(r=>r.year===y);
+                if (row) { beginning+=row.beginning; expense+=row.expense; accumulated+=row.accumulated; ending+=row.ending; }
+                else if (sch.length>0) { const last=sch[sch.length-1]; beginning+=last.ending; ending+=last.ending; accumulated+=last.accumulated; }
+            });
+            consolidated.push({ year:y, calendarYear: startDate.getFullYear()+y-1, beginning, expense, accumulated, ending });
+        }
+        if (asset.impairments?.length>0) {
+            asset.impairments.forEach(imp => {
+                const impYear = new Date(imp.date).getFullYear()-startDate.getFullYear()+1;
+                if (impYear>0&&impYear<=consolidated.length) {
+                    const lv = parseFloat(imp.value);
+                    for (let i=impYear-1;i<consolidated.length;i++) {
+                        consolidated[i].ending = Math.max(0, consolidated[i].ending-lv);
+                        consolidated[i].beginning = Math.max(0, consolidated[i].beginning-lv);
+                    }
+                }
+            });
+        }
+        return consolidated;
+    } else {
+        const cost = parseFloat(asset.cost);
+        const life = overrideLife || parseInt(asset.life);
+        const salvage = overrideSalvagePct!==null ? Math.round(cost*overrideSalvagePct/100) : parseFloat(asset.salvage||0);
+        return generateStandardSchedule(cost, salvage, life, asset.method||'straight_line', startDate);
+    }
+}
+
+function generateStandardSchedule(cost, salvage, life, method, startDate) {
+    const schedules = [];
+    let bookValue = cost, accumDep = 0;
+    if (method==='straight_line') {
+        const annualDep = (cost-salvage)/life;
+        for (let y=1;y<=life;y++) {
+            let expense = annualDep;
+            if (bookValue-expense < salvage) expense = Math.max(0, bookValue-salvage);
+            accumDep += expense; bookValue -= expense;
+            schedules.push({ year:y, calendarYear: startDate.getFullYear()+y-1, beginning: bookValue+expense, expense, accumulated: accumDep, ending: bookValue });
+        }
+    } else {
+        const rate = 2/life;
+        for (let y=1;y<=life;y++) {
+            const beginning = bookValue;
+            let expense = bookValue * rate;
+            const slAlt = (bookValue-salvage)/(life-y+1);
+            if (slAlt > expense) expense = slAlt;
+            if (bookValue-expense < salvage) expense = Math.max(0, bookValue-salvage);
+            accumDep += expense; bookValue -= expense;
+            schedules.push({ year:y, calendarYear: startDate.getFullYear()+y-1, beginning, expense, accumulated: accumDep, ending: bookValue });
+        }
+    }
+    return schedules;
+}
+
+// =============================================
+// GLOBAL METRICS
+// =============================================
+function calculateGlobalMetrics() {
+    let totalCost=0, totalAccum=0, totalRemaining=0;
+    const warnings = [];
+    assets.forEach(a => {
+        const cost = a.standard==='IFRS'&&a.components?a.components.reduce((s,c)=>s+parseFloat(c.cost),0):parseFloat(a.cost);
+        totalCost += cost;
+        const { currentBookValue, accumDep, status } = calculateCurrentStatus(a);
+        totalAccum += accumDep; totalRemaining += currentBookValue;
+        if (status==='WARNING'||status==='EXPIRED') warnings.push({...a, status});
+    });
+    document.getElementById('stat-total-count').innerText = assets.length;
+    document.getElementById('stat-total-cost').innerText = formatVND(totalCost);
+    document.getElementById('stat-accumulated-dep').innerText = formatVND(totalAccum);
+    document.getElementById('stat-book-value').innerText = formatVND(totalRemaining);
+    const pct = totalCost>0 ? Math.round((totalAccum/totalCost)*100) : 0;
+    document.getElementById('stat-dep-percentage').innerText = `${pct}%`;
+    document.getElementById('dep-progress-bar').style.width = `${pct}%`;
+
+    const alertZone = document.getElementById('alert-zone');
+    const alertPills = document.getElementById('alert-asset-pills');
+    if (warnings.length>0) {
+        alertZone.classList.remove('hidden');
+        alertPills.innerHTML = warnings.map(wa => `
+            <div onclick="viewAssetDetails('${wa.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer hover:scale-105 transition-all ${wa.status==='EXPIRED'?'bg-rose-500/10 text-rose-400 border border-rose-500/20':'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">
+                ${wa.name.slice(0,20)} (${wa.status==='EXPIRED'?'Đã hết':'Sắp hết'})
+            </div>
+        `).join('');
+    } else { alertZone.classList.add('hidden'); }
+}
+
+// =============================================
+// REFRESH & INIT
+// =============================================
+function refreshSystem() {
+    renderAssets();
+    calculateGlobalMetrics();
+    const tabAssets = assets.filter(a=>(a.standard||'VAS')===activeStandardTab);
+    if (selectedAssetId && assets.some(a=>a.id===selectedAssetId&&(a.standard||'VAS')===activeStandardTab)) viewAssetDetails(selectedAssetId);
+    else if (tabAssets.length>0) viewAssetDetails(tabAssets[0].id);
+    else resetAnalyticsPanel();
+}
+
+function resetAnalyticsPanel() {
+    document.getElementById('selected-asset-cat').innerText = 'CHƯA CHỌN';
+    document.getElementById('selected-asset-name').innerText = 'Chọn một tài sản để phân tích';
+    document.getElementById('selected-asset-code').innerText = 'Mã TSCĐ: ---';
+    document.getElementById('selected-asset-standard').innerText = '---';
+    document.getElementById('detail-cost').innerText = '0đ';
+    document.getElementById('detail-salvage').innerText = '0đ';
+    document.getElementById('detail-first-month').innerText = '0đ';
+    document.getElementById('detail-regular-month').innerText = '0đ';
+    document.getElementById('detail-ledger-body').innerHTML = '';
+    document.getElementById('component-breakdown-panel').classList.add('hidden');
+    document.getElementById('impairment-adjustment-panel').classList.add('hidden');
+    document.getElementById('analytics-panel').classList.add('opacity-50','pointer-events-none');
+    if (activeChart) { activeChart.destroy(); activeChart = null; }
+}
+
+function saveToLocalStorage() { localStorage.setItem('fixed_assets_data_v2', JSON.stringify(assets)); }
+
+function formatVND(value) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Math.round(value||0)); }
+
+// JSON backup
+function exportData() {
+    const s = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(assets, null, 2));
+    const a = document.createElement('a'); a.setAttribute('href', s); a.setAttribute('download', `Backup_TSCĐ_${new Date().toISOString().slice(0,10)}.json`);
+    document.body.appendChild(a); a.click(); a.remove();
+    showToast('Đã xuất sao lưu JSON!', 'success');
+}
+function triggerImport() { document.getElementById('importFile').click(); }
+function importData(event) {
+    const file = event.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (Array.isArray(data)) { assets = data; saveToLocalStorage(); refreshSystem(); showToast('Khôi phục dữ liệu thành công!', 'success'); }
+            else showToast('Định dạng file không đúng!', 'error');
+        } catch { showToast('Lỗi đọc file JSON!', 'error'); }
+    };
+    reader.readAsText(file);
+}
+
+async function loadDemoData() {
+    const ok = await showConfirm('Nạp dữ liệu mẫu', 'Thêm dữ liệu mẫu VAS & IFRS để kiểm thử?', false);
+    if (!ok) return;
+    const demo = [
+        { id: `AST-DEMO-${Math.floor(1000+Math.random()*9000)}`, name: 'Máy bay trực thăng EC145', category: 'VEHICLE', startDate: '2024-01-01', method: 'straight_line', standard: 'IFRS',
+          components: [{ name: 'Khung gầm vỏ phi cơ', cost: 1200000000, life: 15, salvage: 100000000 }, { name: 'Động cơ turboshaft', cost: 800000000, life: 8, salvage: 50000000 }, { name: 'Hệ thống radar', cost: 400000000, life: 5, salvage: 10000000 }], impairments: [] },
+        { id: `AST-DEMO-${Math.floor(1000+Math.random()*9000)}`, name: 'Xe Ford Ranger Wildtrak', category: 'VEHICLE', cost: 920000000, salvage: 120000000, life: 8, startDate: '2024-01-01', method: 'straight_line', standard: 'VAS' },
+        { id: `AST-DEMO-${Math.floor(1000+Math.random()*9000)}`, name: 'Máy chủ Dell PowerEdge R760', category: 'MACHINERY', cost: 450000000, salvage: 30000000, life: 5, startDate: '2025-03-15', method: 'double_declining', standard: 'VAS' },
+        { id: `AST-DEMO-${Math.floor(1000+Math.random()*9000)}`, name: 'Thiết bị văn phòng tổng hợp', category: 'OFFICE', cost: 120000000, salvage: 5000000, life: 3, startDate: '2023-06-01', method: 'straight_line', standard: 'VAS' },
+    ];
+    demo.forEach(d => { if (!assets.some(a=>a.name===d.name)) assets.push(d); });
+    saveToLocalStorage(); refreshSystem();
+    showToast(`Đã nạp ${demo.length} tài sản mẫu!`, 'success');
+}
+
+window.onload = function() {
+    // Restore saved theme preference
+    const savedTheme = localStorage.getItem('app_theme') || 'dark';
+    if (savedTheme === 'light') applyTheme('light');
+    else applyTheme('dark');
+
+    switchStandardTab('VAS');
+    if (assets.length === 0) document.getElementById('excel-drop-zone').classList.remove('hidden');
+};
+
+// =============================================
+// THEME SWITCHER
+// =============================================
+function applyTheme(theme) {
+    const html = document.documentElement;
+    const iconSun  = document.getElementById('icon-sun');
+    const iconMoon = document.getElementById('icon-moon');
+
+    if (theme === 'light') {
+        html.classList.add('theme-light');
+        html.classList.remove('bg-slate-950');
+        if (iconSun)  iconSun.classList.remove('hidden');
+        if (iconMoon) iconMoon.classList.add('hidden');
+    } else {
+        html.classList.remove('theme-light');
+        html.classList.add('bg-slate-950');
+        if (iconSun)  iconSun.classList.add('hidden');
+        if (iconMoon) iconMoon.classList.remove('hidden');
+    }
+    localStorage.setItem('app_theme', theme);
+
+    // Re-render chart with new theme colors if a chart exists
+    if (activeChart) {
+        const isDark = theme === 'dark';
+        activeChart.options.scales.x.ticks.color = isDark ? '#64748b' : '#374151';
+        activeChart.options.scales.y.ticks.color = isDark ? '#94a3b8' : '#374151';
+        activeChart.options.plugins.legend.labels.color = isDark ? '#94a3b8' : '#374151';
+        activeChart.update();
+    }
+}
+
+function toggleTheme() {
+    const isLight = document.documentElement.classList.contains('theme-light');
+    applyTheme(isLight ? 'dark' : 'light');
+}
+</script>
+</body>
+</html>
